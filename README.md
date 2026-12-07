@@ -2,7 +2,22 @@
 
 A picture is flat: add the Z axis and it becomes 3D. Just Add Z is a plugin for Claude Code: a local 3D workspace that Claude drives from the chat. Type `/3d` and the studio opens in a window of its own: turn pictures into a game character, give it bones, add animations, build skill effects and export files ready for a game engine. The free engines run on your own PC. Tripo, a paid cloud service, is optional.
 
+![A flat picture of a robot gains the Z axis and becomes Cubi, the 3D starter robot of Just Add Z](docs/hero.webp)
+
 This is an independent project. It is not affiliated with or endorsed by Anthropic.
+
+## A look at the studio
+
+| | |
+| --- | --- |
+| ![The studio window with Cubi waving](docs/screen-studio.jpg) | ![Four views of a soldier and the 3D model made from them](docs/screen-model.jpg) |
+| **It opens with Cubi.** Type `/3d` and the studio starts with a robot to try things on. | **Pictures in, a model out.** Four views of one figure become a textured model on your own graphics card. |
+| ![The model with its new bones shown](docs/screen-bones.jpg) | ![A skeleton walking, made from a sentence](docs/screen-motion.jpg) |
+| **Bones in about a minute.** With Mixamo bone names, so Mixamo animations fit. | **A motion from a sentence.** "A slow heavy walk, arms hanging at the sides", fitted to the body. |
+| ![A mage casting a fire spell over a rune circle](docs/screen-effects.jpg) | ![The Export tab with a finished FBX file](docs/screen-export.jpg) |
+| **Skill effects.** Layers of flipbook sheets, timed to the cast animation. | **Game-ready export.** GLB, FBX or USDZ, with the animations. |
+
+Cubi, the skeleton and the fire mage were made with Tripo AI; the soldier was made in the studio with Pixal3D.
 
 ## What it does
 
