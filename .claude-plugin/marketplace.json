@@ -1,0 +1,13 @@
+{
+  "name": "just-add-z",
+  "owner": {
+    "name": "lurkar"
+  },
+  "plugins": [
+    {
+      "name": "just-add-z",
+      "source": "./",
+      "description": "A local 3D workspace Claude drives from the chat: models from pictures, bones, motions, skill effects and game-ready exports."
+    }
+  ]
+}

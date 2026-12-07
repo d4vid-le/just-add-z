@@ -1,0 +1,16 @@
+{
+  "name": "just-add-z",
+  "version": "0.4.0",
+  "description": "/3d opens a local 3D workspace that Claude drives from the chat: models from pictures, bones, motions from words, skill effects and game-ready exports, on free engines that run on your own PC (Tripo optional, paid). A pane beside the chat shows the progress.",
+  "author": { "name": "lurkar", "url": "https://github.com/lurkar" },
+  "homepage": "https://github.com/lurkar/just-add-z",
+  "repository": "https://github.com/lurkar/just-add-z",
+  "license": "MIT",
+  "keywords": ["3d", "game-dev", "rigging", "animation", "vfx", "three.js", "comfyui"],
+  "types": "./types/index.d.ts",
+  "network": {
+    "hosts": [
+      "127.0.0.1"
+    ]
+  }
+}

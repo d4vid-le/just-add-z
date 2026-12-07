@@ -1,1 +1,181 @@
-# just-add-z
+# Just Add Z
+
+A picture is flat: add the Z axis and it becomes 3D. Just Add Z is a plugin for Claude Code: a local 3D workspace that Claude drives from the chat. Type `/3d` and the studio opens in a window of its own: turn pictures into a game character, give it bones, add animations, build skill effects and export files ready for a game engine. The free engines run on your own PC. Tripo, a paid cloud service, is optional.
+
+This is an independent project. It is not affiliated with or endorsed by Anthropic.
+
+## What it does
+
+- **Models from pictures.** One picture, or front, side and back views of one figure, becomes a textured 3D model (Pixal3D or TRELLIS.2, free; or Tripo, paid).
+- **Bones.** SkinTokens rigs a two-armed, two-legged body with Mixamo bone names, so Mixamo animations fit it.
+- **Animations.** Drop a Mixamo `.fbx` or a motion-capture `.bvh` on a rigged character, or describe a motion in words ("a tired zombie walk") and NVIDIA Kimodo makes it. Each motion is fitted to the character's own body: feet flat on the floor and clear of each other, hands kept out of the hips, legs and chest. Spiders and other many-legged creatures get walk, idle, bite and spit motions made in code.
+- **A check before you see it.** Claude measures every frame of a motion on your character (a hand or wrist inside the body, a foot tilted, floating or under the floor, feet through each other), draws the frames worth looking at, and holds the motion against what you asked for. A skill that comes with the plugin, `check-work`, has Claude do this before it shows, exports or films a character.
+- **Skill effects.** Flipbook sprite sheets from 18 presets, previewed on the character. Wan 2.2 can turn a frame into a short effect video.
+- **Game-ready export.** Fewer polygons, smaller textures, root motion removed; GLB, FBX or USDZ.
+- **Claude in the loop.** A pane beside the chat shows what the studio is doing, and Claude can run every step for you: "make a model from this picture", "add a walk", "export it for Godot".
+- **Help getting started.** A second skill, `setup`, has Claude check what your PC can run, explain the engines and Tripo in plain words, and sort out a start that fails.
+
+## What you need
+
+- Windows 10 or 11 and Claude Code (terminal or desktop app).
+- Python 3 that runs as `python` or `py -3` (from [python.org](https://www.python.org/downloads/)). The engines bring their own Python.
+- Chrome or Microsoft Edge: the studio opens in an app window of one of them.
+- The studio itself runs on any graphics card: NVIDIA, AMD or Intel.
+- For the free engines: an NVIDIA graphics card and disk space, about 86 GB for all of them or less for the parts you pick. Bones need 16 GB of graphics memory or more. Llama 3, which reads the words for motions, uses about 17 GB of it, or runs slower on the processor when there is less.
+- An AMD or Intel card, or no big graphics card? The free engines do not run on those. Tripo makes models and bones in the cloud, for a fee, and everything else in the studio works.
+
+## Install
+
+In Claude Code:
+
+```
+/plugin install just-add-z --marketplace lurkar/just-add-z
+```
+
+Answer `y` to add the marketplace, then pick where to install it. From a terminal: `claude plugin install just-add-z --marketplace lurkar/just-add-z`. In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `lurkar/just-add-z`, then **Add plugin**.
+
+Then start a new chat and type `/3d`.
+
+## First run
+
+Installing downloads only the plugin itself, about 10 MB. The studio works at once: it opens your files, fits Mixamo animations, makes effect sheets and exports, and a starter robot, Cubi, is there to try things on. The AI engines are a separate choice, and the first `/3d` asks you about them, in about a minute. Nothing downloads and nothing is paid for without your yes.
+
+1. **Local AI (free engines).** Which to download to your PC: models and bones, motions from words, effect videos, pictures from words. The question names your graphics card and warns you if it is too small for bones. "None" is a fine answer. On a PC with an AMD or Intel card these downloads are not offered, and you are told why.
+2. **The download.** The total size and each engine's licence, then a yes or no. It runs in the background while you keep working.
+3. **Tripo (paid, optional).** Not at all, through Tripo's connector, or with an API key. See [Tripo, two ways](#tripo-two-ways).
+4. **Exports.** Whether finished exports should also be copied into a folder of yours, such as your game's models folder. Off unless you pick one.
+5. **Codex.** Only when Codex is on your PC: whether to be asked, after a Codex job makes pictures, if you want them as 3D models.
+
+`/3d setup` asks them again, and each engine can also be added later from the studio's toolbox.
+
+Not sure what to answer? Ask Claude: "help me set up Just Add Z". The plugin comes with a `setup` skill: Claude checks what your PC can run, explains each choice, and goes through the questions with you in the chat.
+
+### Which answers fit your PC
+
+| Your PC | A good start |
+| --- | --- |
+| NVIDIA card with 16 GB of memory or more | "Models and bones" (about 32 GB). Add motions from words later if you want them. |
+| NVIDIA card with less than 16 GB | Bones will not run on it. Use Mixamo (a free website) for bones and animations, and Tripo for models if the model engines do not fit your card. |
+| AMD or Intel card, or no separate graphics card | The free engines do not run on it, so the setup does not offer them. Tripo makes models and bones in the cloud, Mixamo adds bones and animations for free, and the rest of the studio works as it is. |
+| NVIDIA card, but the setup says its driver does not answer | Install NVIDIA's driver from [nvidia.com/drivers](https://www.nvidia.com/drivers), restart the PC, then type `/3d setup`. |
+
+### Tripo, two ways
+
+[Tripo](https://www.tripo3d.ai) is a paid cloud service that makes models and bones on any PC. You can use it in two ways, and they draw on two different balances:
+
+| | Connector | API key |
+| --- | --- | --- |
+| How it works | Claude works in your Tripo Studio account with Tripo's own tools, then brings the model into the studio | The studio calls Tripo by itself, from its Model and Rig tabs |
+| What it spends | Your Tripo Studio credits, the same balance as Tripo's website | A separate balance on Tripo's developer platform |
+| Sign-in | Once, in the browser. No key. | You paste your key into the studio's Model tab, never into the chat |
+
+To connect the connector, run the two commands from [Tripo's guide](https://www.tripo3d.ai/product-doc/studio/mcp/mcp-guide) in a terminal, then start a new chat:
+
+```
+claude mcp add --transport http --scope user tripo https://msapi.tripo3d.ai/mcp
+claude mcp login tripo
+```
+
+The second opens your browser, where you sign in to Tripo and allow access. Either way, Claude tells you what a step costs and asks before it runs. Tripo's guide was read on 6 December 2026 and can change.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/3d` | Opens the studio (and starts it) |
+| `/3d setup` | Asks the first-run questions again |
+| `/3d pane` | Opens the progress pane beside the chat |
+| `/3d stop` | Stops the studio |
+| `/3d watch on` / `off` | Turns the question after Codex picture jobs on or off |
+
+Or just ask Claude to do something in the studio.
+
+## Questions and answers
+
+**Is it free?**
+The plugin is free and open source (MIT), and so are the engines that run on your PC. Tripo is a paid service and is optional. Claude Code itself runs on your own Claude plan.
+
+**Do I need a powerful PC?**
+Only for the free engines: they need an NVIDIA graphics card, and bones need one with 16 GB of memory or more. Without such a card the studio still does everything that is not AI, and Tripo can do the AI part in the cloud.
+
+**I have an AMD or Intel graphics card. Does it work?**
+The studio does: opening and viewing models, Mixamo animations, creature motions, effect sheets and exports run on any card. The free AI engines do not: they are built on CUDA, which only NVIDIA cards have. The setup sees your card, tells you so, and does not offer those downloads. For AI models and bones, use Tripo, which runs in the cloud.
+
+**How much disk space does it take?**
+The plugin itself is under 10 MB. The engines are your choice: bones are 8.7 GB, each other part is 16 to 21 GB, and all of them together are about 86 GB.
+
+**Does anything download or cost money by itself?**
+No. Every download shows its size and licences first and waits for your yes. Every paid Tripo step shows its price first and waits for your yes.
+
+**Does anything leave my PC?**
+The studio's server listens on your PC only. It goes online to download the engines you chose and, if you use Tripo, to send Tripo the pictures and models for the steps you approved. Your chat with Claude, including the screenshots Claude looks at, works as in any Claude Code session.
+
+**Can I use what I make in a game I sell?**
+Each engine has its own licence, listed below; read the ones you use before you ship. For Tripo, its terms decide: see [Tripo](#tripo-optional-paid). This page is not legal advice.
+
+**Do I need Blender, Unity or any other 3D program?**
+No. The studio runs in a window of its own and exports GLB, FBX and USDZ files that game engines open.
+
+**What is Mixamo, and do I need it?**
+Mixamo is Adobe's free website with an automatic rigger and a library of animations (it needs a free Adobe account). The studio fits its `.fbx` files to your character. It is optional, and a good free route for bones and animations when the engines do not fit your PC.
+
+**Why do motions from words need a Hugging Face account?**
+NVIDIA Kimodo reads your words with Meta's Llama 3, and Meta gives access person by person. You ask for it on [the Llama 3 page](https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct), then sign in on your PC with `hf auth login` in a terminal. Your token is never typed into the chat.
+
+**How do I add an engine later, or change my answers?**
+`/3d setup` asks the questions again. The studio's toolbox also shows a "Download and set up" button wherever an engine is missing, or ask Claude.
+
+**The studio did not open. What now?**
+Check that Python 3 runs as `python` or `py -3` in a terminal and that Chrome or Edge is installed, then type `/3d` again. Or ask Claude: "why did Just Add Z not start?"
+
+**Does it work on a Mac or on Linux?**
+Not yet. It is made for Windows 10 and 11.
+
+**How do I update or remove it?**
+`claude plugin update just-add-z` updates it and `claude plugin uninstall just-add-z` removes it. Removing the plugin leaves the engines folder (`C:\3DStudio`) in place: delete it yourself to get the disk space back.
+
+## Where things are kept
+
+- **Engines:** `C:\3DStudio`. Set the `STUDIO_ENGINES_DIR` environment variable to use another folder.
+- **Your files** (dropped pictures and models, exports, the studio's settings and your Tripo key): the data folder Claude Code keeps for this plugin, which survives updates. Finished exports are also copied into your own folder if you chose one.
+- The studio's server listens on this PC only (`127.0.0.1:8765`). It goes online only to download the engines you chose (from GitHub, Hugging Face, PyTorch and PyPI) and, if you use Tripo, to reach Tripo with your key.
+
+## Engines and their licences
+
+Each engine is someone else's project under its own licence. The studio downloads them from their official pages only after you say yes; none of them is included here. The licences below were read on 3 December 2026 and can change, so check the source before you use what you make commercially.
+
+| Part (download) | Engine | Licence | Source |
+| --- | --- | --- | --- |
+| 3D models (20.8 GB) | Pixal3D | MIT | [GitHub](https://github.com/TencentARC/Pixal3D), [Hugging Face](https://huggingface.co/TencentARC/Pixal3D) |
+| | TRELLIS.2 | MIT | [GitHub](https://github.com/microsoft/TRELLIS.2), [Hugging Face](https://huggingface.co/microsoft/TRELLIS.2-4B) |
+| | Meta DINOv3 (reads the picture) | DINOv3 License: use and sharing allowed on its terms; no military, weapons, nuclear or espionage use; trade-control rules apply | [Licence](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) |
+| | MoGe (depth) | MIT | [GitHub](https://github.com/microsoft/MoGe) |
+| | BiRefNet (removes the background) | Code MIT; the author states no licence for the weights (the copy used is tagged MIT) | [GitHub](https://github.com/ZhengPeng7/BiRefNet) |
+| Bones (8.7 GB) | SkinTokens | MIT (code and weights) | [GitHub](https://github.com/VAST-AI-Research/SkinTokens), [Hugging Face](https://huggingface.co/VAST-AI/SkinTokens) |
+| | Qwen3 0.6B (inside SkinTokens) | Apache-2.0 | [Hugging Face](https://huggingface.co/Qwen/Qwen3-0.6B) |
+| | Blender as a Python module | GPL-3.0 | [PyPI](https://pypi.org/project/bpy/) |
+| Effect videos (18.1 GB) | Wan 2.2 TI2V 5B | Apache-2.0; the authors claim no rights over what you make | [GitHub](https://github.com/Wan-Video/Wan2.2), [Hugging Face](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) |
+| Pictures from words (16.1 GB) | FLUX.2 klein 4B | Apache-2.0 (the 9B model is non-commercial and is not used) | [GitHub](https://github.com/black-forest-labs/flux2), [Hugging Face](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) |
+| | Qwen3 4B (reads the words) | Apache-2.0 | [Hugging Face](https://huggingface.co/Qwen/Qwen3-4B) |
+| Motions from words (20.5 GB) | NVIDIA Kimodo | Code Apache-2.0; model NVIDIA Open Model License (commercial use allowed; NVIDIA claims no ownership of what you make) | [GitHub](https://github.com/nv-tlabs/kimodo), [Hugging Face](https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2) |
+| | LLM2Vec adapters | MIT | [Hugging Face](https://huggingface.co/McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp) |
+| | Meta Llama 3 8B Instruct | Meta Llama 3 Community License and its acceptable use policy; gated (ask for access on its page, then sign in with `hf auth login` yourself) | [Hugging Face](https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct) |
+| Runs the engines (2.1 GB) | ComfyUI | GPL-3.0 | [GitHub](https://github.com/Comfy-Org/ComfyUI) |
+
+Motions from words are Built with Meta Llama 3.
+
+### Tripo (optional, paid)
+
+[Tripo](https://www.tripo3d.ai) is a cloud service with its own account and prices. The plugin can use it with an API key or through Tripo's connector: see [Tripo, two ways](#tripo-two-ways). The studio shows what a step costs, and Claude asks you before any paid step. Tripo's [terms](https://www.tripo3d.ai/terms) (last updated 13 November 2026, read 3 December 2026) say that models made on a paid plan are yours to use, sell and license, that models made on the free plan are public and you give up rights to them, and that you must not remove the labels that mark Tripo's files as AI-made.
+
+## Cubi, the starter robot
+
+Cubi, the robot that greets you in the studio, was made for this plugin with Tripo AI. The studio gave it fewer triangles (40,000) and smaller textures, then bones from SkinTokens and three motions (Idle, Wave, Walk) from NVIDIA Kimodo. The file (`studio/assets/cubi.glb`) is marked as AI-made.
+
+## Third-party code
+
+This plugin includes three.js, fflate, meshoptimizer and workflows adapted from Comfy Org's templates, all under the MIT licence. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Licence
+
+This plugin's own code is under the MIT licence: see [LICENSE](LICENSE). The engines it downloads, the bundled libraries and Tripo keep their own licences and terms, described above.
