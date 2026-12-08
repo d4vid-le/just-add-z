@@ -6,6 +6,10 @@ A picture is flat: add the Z axis and it becomes 3D. Just Add Z is a plugin for 
 
 This is an independent project. It is not affiliated with or endorsed by Anthropic.
 
+## The tour, in 80 seconds
+
+https://github.com/user-attachments/assets/58b11b70-cf7e-4d1d-b4b2-9f2a4e5dfbad
+
 ## A look at the studio
 
 | | |
