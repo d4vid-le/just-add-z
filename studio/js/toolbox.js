@@ -249,11 +249,17 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
       ${img ? `<span>${esc(label)}</span><button class="mini x" data-a="clear-image" data-v="${name}" title="Remove" aria-label="Remove this picture">${icon('x', 11)}</button>` : `<div>${icon('upload', 18)}<b style="font-weight:500">${esc(label)}</b><small>click or drop</small></div>`}</div>`;
   }
 
+  // What picture makes a good model (the same tips as the README's "Questions from users").
+  function picTips() {
+    return `<div class="note tips"><b>A good picture:</b> one character standing, facing the front, with the arms a bit away from the body. A T-pose is not needed. Front, side and back views of the same figure give the best model${state.source === 'four' ? '.' : ': <button class="linkish" data-a="source" data-v="four">use Four views</button>.'}</div>`;
+  }
+
   function modelTab() {
     const s = state, m = s.v.model;
-    const slots = s.source === 'four'
+    // The picture tips sit right under the picture boxes, so they are read before a picture is picked.
+    const slots = (s.source === 'four'
       ? `<div class="slots">${slot('front', 'Front')}${slot('back', 'Back')}${slot('left', 'Left')}${slot('right', 'Right')}</div>`
-      : `<div class="slots">${slot('one', 'Your picture', true)}</div>`;
+      : `<div class="slots">${slot('one', 'Your picture', true)}</div>`) + picTips();
     const tripo = s.engine === 'tripo';
     const tk = s.engines && s.engines.tripo && s.engines.tripo.key;
     const pr = prices(), busy = s.pipe && s.pipe.running ? ' disabled' : '';
