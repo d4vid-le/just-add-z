@@ -29,6 +29,7 @@ export const LIMITS = {
   hang: 0.45,       // skin of no leg, lower than this share of the thigh's length under the hip joints, hangs (a cape, a coat, a skirt, a tail)
   hangLow: 0.7,     // ...when some of it reaches at least this far down: the seat of a pair of trousers does not
   hangPoints: 24,   // ...and there are at least this many of its points
+  clothPoint: 0.01, // a frame has hanging skin inside a leg when this share of its points is inside (and two of them at least)
   clothFrames: 0.02, // hanging skin inside a leg for more than this share of the frames
   clothShare: 0.02, // ...with at least this share of its points inside at the worst frame
 };
@@ -162,7 +163,8 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
     const hipY = (world(by.leftupleg).y + world(by.rightupleg).y) / 2, thigh = hipY - (world(by.leftleg).y + world(by.rightleg).y) / 2;
     if (thigh > 0) {
       const under = trunk.map(e => [e, at(e)]).filter(([, p]) => p.y < hipY - LIMITS.hang * thigh);
-      const low = Math.min(...under.map(([, p]) => p.y));
+      let low = Infinity;
+      for (const [, p] of under) if (p.y < low) low = p.y;
       if (under.length >= LIMITS.hangPoints && low < hipY - LIMITS.hangLow * thigh) {
         hanging = under.filter(([, p]) => !legBoxes.some(k => boxes[k].holds(p))).map(([e]) => e);
         if (hanging.length > 1500) { const every = Math.ceil(hanging.length / 1500); hanging = hanging.filter((e, i) => i % every === 0); }
@@ -288,15 +290,16 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
     }
 
     // A cape, a long coat, a skirt or a tail through a leg.
-    const clothRows = rows.filter(r => r.cloth > 0).length, cloth = worst(r => r.cloth);
+    const clothMin = Math.max(2, Math.ceil(LIMITS.clothPoint * hanging.length));
+    const clothRows = rows.filter(r => r.cloth >= clothMin).length, touchRows = rows.filter(r => r.cloth > 0).length, cloth = worst(r => r.cloth);
     const clothShare = hanging.length ? cloth.value / hanging.length : 0;
-    if (clothRows) {
+    if (touchRows) {
       const r = rows[cloth.frame], legs = Object.keys(r.clothIn).sort((a, b) => r.clothIn[b] - r.clothIn[a]).filter(k => r.clothIn[k] >= 0.15 * r.cloth).slice(0, 2).map(k => PART[k]).join(' and ') || 'a leg';
       if (clothRows >= Math.max(2, Math.ceil(LIMITS.clothFrames * n)) && clothShare >= LIMITS.clothShare) {
         problems.push(`Skin that hangs below the waist (a cape, a coat, a skirt or a tail) passes through ${legs}: ${clothRows} of ${n} frames, worst at frame ${cloth.frame} (${pct(clothShare)}% of its points inside a leg).`);
         lookAt(cloth.frame, 'cloth in leg');
       } else {
-        notes.push(`Skin that hangs below the waist (a cape, a coat, a skirt or a tail) touches into ${legs} in ${clothRows} of ${n} frames (frame ${cloth.frame}): look at the blue dots in the picture.`);
+        notes.push(`Skin that hangs below the waist (a cape, a coat, a skirt or a tail) touches ${legs} in ${touchRows} of ${n} frames (frame ${cloth.frame}): look at the blue dots in the picture.`);
         lookAt(cloth.frame, 'cloth touches leg');
       }
     }
