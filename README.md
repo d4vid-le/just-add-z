@@ -10,6 +10,10 @@ This is an independent project. It is not affiliated with or endorsed by Anthrop
 
 https://github.com/user-attachments/assets/58b11b70-cf7e-4d1d-b4b2-9f2a4e5dfbad
 
+## Try it in your browser
+
+[Open the demo](https://lurkar.github.io/just-add-z/): the studio with Cubi, and nothing to install. Open your own model (.glb, .fbx, .obj), drop Mixamo animations on it, build skill effects and export, all inside the page: your files stay in your browser. The AI engines (models from pictures, bones, motions from words) are not in the demo; they run on your own PC after the install below.
+
 ## A look at the studio
 
 | | |
@@ -23,12 +27,18 @@ https://github.com/user-attachments/assets/58b11b70-cf7e-4d1d-b4b2-9f2a4e5dfbad
 
 Cubi, the skeleton and the fire mage were made with Tripo AI; the soldier was made in the studio with Pixal3D.
 
+## A look at the mesh
+
+![Cubi with its wireframe, its UV layout on the texture, and its numbers](docs/screen-inspect.jpg)
+
+Three buttons above the 3D view show what a model is made of. **Edges** draws the wireframe over the model. **UVs** shows the flat UV layout on its texture. **Stats** lists the numbers: triangles, vertices, materials, every texture and its size, bones and animations. Claude can look too: ask "inspect the mesh" and it gets this picture with the numbers.
+
 ## What it does
 
 - **Models from pictures.** One picture, or front, side and back views of one figure, becomes a textured 3D model (Pixal3D or TRELLIS.2, free; or Tripo, paid).
 - **Bones.** SkinTokens rigs a two-armed, two-legged body with Mixamo bone names, so Mixamo animations fit it.
 - **Animations.** Drop a Mixamo `.fbx` or a motion-capture `.bvh` on a rigged character, or describe a motion in words ("a tired zombie walk") and NVIDIA Kimodo makes it. Each motion is fitted to the character's own body: feet flat on the floor and clear of each other, hands kept out of the hips, legs and chest. Spiders and other many-legged creatures get walk, idle, bite and spit motions made in code.
-- **A check before you see it.** Claude measures every frame of a motion on your character (a hand or wrist inside the body, a foot tilted, floating or under the floor, feet through each other), draws the frames worth looking at, and holds the motion against what you asked for. A skill that comes with the plugin, `check-work`, has Claude do this before it shows, exports or films a character.
+- **A check before you see it.** Claude measures every frame of a motion on your character (a hand or wrist inside the body, a foot tilted, floating or under the floor, feet through each other, a cape, long coat or tail through a leg), draws the frames worth looking at, and holds the motion against what you asked for. A skill that comes with the plugin, `check-work`, has Claude do this before it shows, exports or films a character.
 - **Skill effects.** Flipbook sprite sheets from 18 presets, previewed on the character. Wan 2.2 can turn a frame into a short effect video.
 - **Game-ready export.** Fewer polygons, smaller textures, root motion removed; GLB, FBX or USDZ.
 - **Claude in the loop.** A pane beside the chat shows what the studio is doing, and Claude can run every step for you: "make a model from this picture", "add a walk", "export it for Godot".
@@ -79,6 +89,8 @@ Not sure what to answer? Ask Claude: "help me set up Just Add Z". The plugin com
 | AMD or Intel card, or no separate graphics card | The free engines do not run on it, so the setup does not offer them. Tripo makes models and bones in the cloud, Mixamo adds bones and animations for free, and the rest of the studio works as it is. |
 | NVIDIA card, but the setup says its driver does not answer | Install NVIDIA's driver from [nvidia.com/drivers](https://www.nvidia.com/drivers), restart the PC, then type `/3d setup`. |
 
+These are the careful answers. What each engine used in a test on an 8, 12, 16 and 24 GB card is in [What runs on which graphics card](#what-runs-on-which-graphics-card).
+
 ### Tripo, two ways
 
 [Tripo](https://www.tripo3d.ai) is a paid cloud service that makes models and bones on any PC. You can use it in two ways, and they draw on two different balances:
@@ -97,6 +109,33 @@ claude mcp login tripo
 ```
 
 The second opens your browser, where you sign in to Tripo and allow access. Either way, Claude tells you what a step costs and asks before it runs. Tripo's guide was read on 6 December 2026 and can change.
+
+## What runs on which graphics card
+
+How much graphics memory each free engine used, measured on 8 December 2026. Each cell says whether the engine ran, how long one run took (loading the engine included) and the most graphics memory it held.
+
+| Step and engine | 8 GB card | 12 GB card | 16 GB card | 24 GB card |
+| --- | --- | --- | --- | --- |
+| 3D model, Pixal3D, one picture | ran: 33 s, 6.0 GB | ran: 33 s, 9.9 GB | ran: 46 s, 12.1 GB | ran: 29 to 32 s, 10.0 to 12.1 GB |
+| 3D model, Pixal3D, four views | ran: 47 s, 6.1 GB | ran: 64 s, 10.0 GB | ran: 75 s, 11.9 GB | ran: 42 s, 9.8 to 11.8 GB |
+| 3D model, Pixal3D, draft detail | ran: 39 s, 6.1 GB | ran: 24 s, 10.1 GB | ran: 81 s, 12.4 GB | ran: 24 s, 10.0 to 11.4 GB |
+| 3D model, TRELLIS.2, one picture | ran: 80 s, 6.2 GB | ran: 33 s, 10.1 GB | ran: 81 s, 11.2 GB | ran: 30 s, 9.3 to 11.2 GB |
+| Bones, SkinTokens | ran: 66 s, 4.6 GB | ran: 66 s, 4.9 GB | ran: 93 s, 4.6 GB | ran: 71 to 99 s, 4.5 to 4.6 GB |
+| Motion from words, Kimodo | ran: 25 s, 1.7 GB (Llama 3 on the processor) | ran: 26 s, 1.8 GB (Llama 3 on the processor) | ran: 57 s, 1.7 GB (Llama 3 on the processor) | ran: 35 to 43 s, 15.8 GB (Llama 3 on the card)<br>or 25 s, 1.7 GB (Llama 3 on the processor) |
+| Effect video, Wan 2.2, 704 px, 49 frames | ran: 45 s, 6.1 GB, plus 7.1 GB in PC memory | ran: 35 s, 10.0 GB, plus 2.3 GB in PC memory | ran: 48 s, 14.0 GB | ran: 32 to 33 s, 19.6 to 20.9 GB |
+| Effect video, Wan 2.2, 480 px, 33 frames | ran: 41 s, 6.2 GB, plus 3.5 GB in PC memory | ran: 27 s, 10.2 GB, plus 0.6 GB in PC memory | ran: 90 s, 14.2 GB | ran: 12 s, 19.6 to 20.5 GB |
+| Picture maker, FLUX.2 klein | untested | untested | untested | untested |
+
+How to read it:
+
+- **The test PC.** NVIDIA RTX 4090 (24 GB), Intel Core i7-13700K, 64 GB of memory, Windows 11. One character picture, one walk of 5 seconds and one effect video, at the studio's own settings. The 24 GB column was measured twice; where the two runs differ, it shows both. Times change from run to run, so read them as rough.
+- **The 8, 12 and 16 GB columns are a stand-in, not real cards.** A second program filled the 4090's memory until only as much was free as such a card has beside Windows (its size minus 1.5 GB). A real small card can behave differently, and it often sits in a PC with less memory. Nobody has confirmed these columns on a real card yet.
+- **An engine takes what is free.** ComfyUI, which runs the model and video engines, keeps more on the card when there is room and moves parts into the PC's memory when there is not. So the 24 GB numbers are not what an engine needs: the 8 GB column shows the same run with about 6 GB.
+- **"plus … in PC memory".** The card was full, and Windows let the engine use the PC's own memory as well (Windows calls it shared GPU memory). It works, and it is slower. The PC needs that much memory free. On a PC with 16 GB of memory this is untested.
+- **Motions from words.** Llama 3 goes on the card when about 19 GB of it is free. With less, the studio runs Llama 3 on the processor by itself, and the card then holds under 2 GB. How much of the PC's memory that takes was not measured.
+- **Bones.** SkinTokens' own README asks for a card with at least 14 GB (the copy that comes with the engine, read on 8 December 2026; [the page](https://github.com/VAST-AI-Research/SkinTokens) can change), and this README says 16 GB or more. In this test it held under 5 GB on every card size, for a character of 200,000 triangles. So bones may well run on a smaller card than the advice says. The advice stays as it is until someone confirms that on a real one.
+- **Untested.** Real 8, 12 and 16 GB cards. Cards with less than 8 GB. FLUX.2 klein, the picture maker: it was not installed on the test PC. High detail for models, and videos or motions longer than these.
+- **Measure your own PC.** `python studio/tests/measure_memory.py --out <a folder> --picture <a character picture.png>` runs the same test with the engines you have set up, and writes a table like this one. It downloads nothing. Close the studio's engines first.
 
 ## Commands
 
@@ -153,6 +192,26 @@ On a Mac: yes, as a beta, and without the free engines. The studio opens your ow
 
 **How do I update or remove it?**
 `claude plugin update just-add-z` updates it and `claude plugin uninstall just-add-z` removes it. Removing the plugin leaves the engines folder (`C:\3DStudio`) in place: delete it yourself to get the disk space back.
+
+## Questions from users
+
+Asked in the comments when the plugin was announced.
+
+**Why is it not in Claude's plugin store?**
+It is not listed there. Just Add Z runs code of its own on your PC (the part that starts the studio and gives Claude its `studio` tool), and the plugin directory has rules of its own for plugins that bring such code. Install it straight from this repository instead:
+
+```
+/plugin install just-add-z --marketplace lurkar/just-add-z
+```
+
+**Why Llama 3? Can another model read the words?**
+No. NVIDIA trained Kimodo with Llama 3 reading the words, so Kimodo only understands what Llama 3 makes of a sentence, and it cannot be replaced. Without Llama 3, skip motions from words: Mixamo animations and motion-capture `.bvh` files need none of it.
+
+**How do creature motions work?**
+Walk, idle, bite and spit are made in code from the model's own bones. The studio finds the legs by their shape, whatever the bones are called. So a creature needs bones first: SkinTokens (free) or a Tripo rig (paid) gives them.
+
+**What picture makes a good model? Does it need a T-pose?**
+A T-pose is not needed. Show one character standing, facing the front, with the arms a bit away from the body. Front, side and back views of the same figure give the best model.
 
 ## Where things are kept
 

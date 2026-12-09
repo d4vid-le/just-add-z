@@ -56,7 +56,8 @@ function toastIn(box, text, { kind, action, ms } = {}, onAct) {
   const span = document.createElement('span');
   span.textContent = text;
   t.append(span);
-  if (action) {
+  // "Show in folder" only for a file that is in a folder (a file the browser downloaded has no path)
+  if (action && !(action.act && action.act.type === 'reveal' && !action.act.path)) {
     const b = document.createElement('button');
     b.textContent = action.label;
     b.onclick = () => { t.remove(); onAct(action); };
@@ -296,6 +297,8 @@ function studioMain() {
     for (const b of document.querySelectorAll('#shade [data-s]')) b.classList.toggle('on', b.dataset.s === v.settings.shading);
     $('bonesBtn').classList.toggle('on', !!(v.settings.bones && m && m.bones));
     $('bonesBtn').disabled = !(m && m.bones);
+    for (const b of document.querySelectorAll('#shade [data-v]')) { b.classList.toggle('on', !!(v.settings[b.dataset.v] && m)); b.disabled = !m; }
+    drawInspect(!!m);
     $('info').innerHTML = m
       ? `<b>${esc(m.name)}</b> · ${num(m.tris)} triangles${m.bones ? ` · ${m.bones} bones` : ''}${v.current ? ` · ${esc(v.current)}` : ''}${v.speed !== 1 ? ` · ${v.speed}×` : ''}`
       : 'Drop a model, a Mixamo animation or a picture here';
@@ -737,10 +740,43 @@ function studioMain() {
     try { return (await doMotionCheck(names)).clips; }
     catch (e) { return { skipped: e.message || String(e) }; }
   }
+  // The Stats and UVs cards on the 3D view. They are drawn again only when the model changed.
+  let uvSet = 0, uvShown = null;
+  function drawInspect(has) {
+    const st = viewer.settings, card = $('statsCard'), uv = $('uvCard');
+    card.classList.toggle('on', !!(has && st.stats));
+    if (has && st.stats) morph(card, viewer.infoRows().map(([k, val, sub]) => `<span${sub ? ' class="sub"' : ''}>${esc(k)}</span><b${sub ? ' class="sub"' : ''}>${esc(val)}</b>`).join(''));
+    uv.classList.toggle('on', !!(has && st.uv));
+    if (!(has && st.uv)) { uvShown = null; return; }
+    const sh = viewer.uvSheet({ size: 1024, set: uvSet });
+    $('uvNext').style.display = sh.sets > 1 ? '' : 'none';
+    $('uvSize').textContent = uv.classList.contains('big') ? 'Smaller' : 'Larger';
+    $('uvLbl').textContent = !sh.canvas ? 'This model has no UV layout'
+      : `UV layout${sh.sets > 1 ? ` ${sh.set + 1} of ${sh.sets}` : ''} · ${sh.texture ? `${sh.texture[0]} × ${sh.texture[1]} texture` : 'no texture'}${sh.outside ? ` · ${num(sh.outside)} triangles outside the square` : ''}`;
+    if (uvShown === sh.canvas) return;
+    uvShown = sh.canvas;
+    const c = $('uvCanvas').getContext('2d');
+    c.clearRect(0, 0, 1024, 1024);
+    if (sh.canvas) c.drawImage(sh.canvas, 0, 0, 1024, 1024);
+  }
+  // The mesh for Claude to look at: the numbers, and one picture with the wireframe over the model,
+  // the UV layout on its texture and the numbers side by side.
+  async function doInspect(a = {}) {
+    if (!viewer.model) throw new Error('Load or generate a model first.');
+    for (const k of ['wire', 'uv', 'stats']) if (a[k] != null) setView(k, a[k]);
+    if (a.layout != null) { uvSet = Math.max(0, Math.round(+a.layout || 1) - 1); render(); }
+    const st = viewer.settings, out = { numbers: viewer.meshInfo(), showing: { wire: !!st.wire, uv: !!st.uv, stats: !!st.stats } };
+    if (a.picture === false || a.picture === 'false') return out;
+    return withBusy('Drawing the mesh picture…', async () => {
+      const r = await viewer.inspectSheet({ set: uvSet });
+      const saved = await saveBlob(r.blob, `${fileStem(viewer.modelName || 'model').slice(0, 60)} mesh.png`, 'work', true, true);
+      return { ...out, uv_layout: r.uv, picture: saved.path || saved.name };
+    });
+  }
   function setView(key, value) {
     if (key === 'shading' && !['solid', 'material', 'wire'].includes(value)) throw new Error('Shading: solid, material or wire');
     if (key === 'controls') value = value === 'simple' ? 'simple' : 'blender';
-    if (['grid', 'shadows', 'bones'].includes(key)) value = value === true || value === 'true' || value === 'on';
+    if (['grid', 'shadows', 'bones', 'wire', 'uv', 'stats'].includes(key)) value = value === true || value === 'true' || value === 'on';
     viewer.set(key, value);
     store.set('view', viewer.settings);
   }
@@ -964,7 +1000,10 @@ function studioMain() {
     if (!b) return;
     if (b.dataset.s) act({ type: 'view', key: 'shading', value: b.dataset.s });
     else if (b.id === 'bonesBtn') act({ type: 'view', key: 'bones', value: !viewer.settings.bones });
+    else if (b.dataset.v) act({ type: 'view', key: b.dataset.v, value: !viewer.settings[b.dataset.v] });
   });
+  $('uvNext').onclick = () => { uvSet++; render(); };
+  $('uvSize').onclick = () => { $('uvCard').classList.toggle('big'); render(); };
 
   // ---------- keyboard (Blender-style) ----------
   const SHADES = ['solid', 'material', 'wire'];
@@ -1067,6 +1106,7 @@ function studioMain() {
     textures: a => doTextures(+a.size),
     export: a => doExport(a.format || ui.format, a.anims !== false),
     screenshot: a => doScreenshot(!!a.transparent),
+    inspect: a => doInspect(a),
     turntable: a => doTurntable(+a.seconds || ui.seconds),
     undo: () => ({ undid: viewer.undo() }),
     redo: () => ({ redid: viewer.redo() }),

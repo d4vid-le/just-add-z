@@ -12,6 +12,10 @@
 //                    Inside means skin of that part lies to its left, right, front and back.
 //   handPointsInBody the most hand points inside at once, of handPoints
 //   wristsInBody     the same for the half of the forearm nearest the hand
+//   clothInLegs      frames where skin that hangs below the waist and is no leg (a cape, a long
+//                    coat, a skirt, a tail) is inside a leg (want 0). clothPoints: how many of
+//                    its points are tested, 0 when the character has no such skin.
+//                    tests/cape-check.js hangs a made-up cape on the character to try this.
 //   feetOverlap      how far the feet overlap side to side while beside each other (want 0)
 //   underFloor       how far the lowest foot point goes under the floor (want about 0)
 //   offFloor         how far the feet stay above the floor at their lowest (want 0)

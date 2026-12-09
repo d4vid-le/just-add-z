@@ -56,6 +56,21 @@ function labelUsdz(data, label) {
 const FPS = 30;
 const VIEWS = { front: [0, 0.12, 1], back: [0, 0.12, -1], right: [1, 0.12, 0], left: [-1, 0.12, 0], top: [0, 1, 0.0001], bottom: [0, -1, 0.0001] };
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'specularMap', 'bumpMap'];
+const TEX_NAMES = { map: 'base colour', normalMap: 'normal', roughnessMap: 'roughness', metalnessMap: 'metalness', emissiveMap: 'glow', aoMap: 'shading (AO)', alphaMap: 'see-through', specularMap: 'shine', bumpMap: 'bump' };
+
+// The wireframe over the model (the Edges button): after the picture is drawn, every mesh is drawn
+// once more as thin lines, a hair nearer the camera, so each line sits on its own surface and the
+// far side of the model stays hidden. Nothing is added to the scene, so exports and counts are as before.
+function wireOverMaterial() {
+  const m = new THREE.MeshBasicMaterial({ color: 0x0b0d11, wireframe: true, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if ( isPerspectiveMatrix( projectionMatrix ) ) mvPosition.xyz *= 0.998; else mvPosition.z += 0.002 * abs( mvPosition.z );
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  m.customProgramCacheKey = () => 'studio-wire-over';
+  return m;
+}
 
 function outlineMaterial(res) {
   const m = new THREE.MeshBasicMaterial({ color: 0xffa046, side: THREE.BackSide });
@@ -186,7 +201,7 @@ export class Viewer extends EventTarget {
   constructor(el, settings = {}) {
     super();
     this.el = el;
-    this.settings = { shading: 'material', bones: false, grid: true, shadows: true, controls: 'blender', ...settings };
+    this.settings = { shading: 'material', bones: false, grid: true, shadows: true, controls: 'blender', wire: false, uv: false, stats: false, ...settings };
     this.model = null; this.modelName = ''; this.skel = null; this.mixer = null; this.rev = 0;
     this.clips = []; this.current = null; this.playing = true; this.speed = 1;
     this.selected = null; this.tool = 'select';
@@ -294,10 +309,28 @@ export class Viewer extends EventTarget {
     gu.uRadius.value = Math.min(400, Math.max(9, away * 3.2));
     gu.uLevel.value = Math.max(0, Math.log(away / 14) / Math.log(5));
     this.gridMesh.position.set(tgt.x, 0, tgt.z);
-    const r = this.renderer;
+    this.renderView();
+    if (!this.capturing) this.gizmo.render(this.renderer);
+  }
+
+  // The 3D view as it is on screen: the scene, then the wireframe over the model when Edges is on.
+  renderView(cam = this.camera) {
+    const r = this.renderer, s = this.scene;
     r.clear();
-    r.render(this.scene, this.camera);
-    if (!this.capturing) this.gizmo.render(r);
+    r.render(s, cam);
+    if (!this.settings.wire || !this.model) return;
+    const keep = { bg: s.background, hid: [], shadows: r.shadowMap.autoUpdate };
+    for (const o of [...s.children, ...this.outlines]) if (o !== this.model && !o.isLight && o.visible) { o.visible = false; keep.hid.push(o); }
+    s.background = null;
+    s.overrideMaterial = this.wireOverMat ||= wireOverMaterial();
+    r.shadowMap.autoUpdate = false;
+    try { r.render(s, cam); }
+    finally {
+      s.overrideMaterial = null;
+      s.background = keep.bg;
+      r.shadowMap.autoUpdate = keep.shadows;
+      for (const o of keep.hid) o.visible = true;
+    }
   }
 
   resize() {
@@ -781,6 +814,186 @@ export class Viewer extends EventTarget {
     return { tris: Math.round(tris), verts, meshes, bones: bones.length, humanoid: MAIN_BONES.filter(n => canon.has(n)).length, textureMax: tex, aiLabel: this.aiLabel || null };
   }
 
+  // The model's numbers in full (the Stats button and the inspect command): what stats() counts, and
+  // also the materials, every texture with its size, the UV layouts, the animations and the size in metres.
+  meshInfo() {
+    if (!this.model) return null;
+    const key = `${this.rev}|${this.clips.length}|${this.modelName}`;
+    if (this._info && this._info.key === key) return this._info.info;
+    const st = this.stats(), mats = new Set(), texs = new Map();
+    let withUv = 0, secondUv = 0, skinned = 0;
+    this.model.traverse(o => {
+      if (!o.isMesh || o.userData.isOutline) return;
+      const g = o.geometry;
+      if (g.attributes.uv) withUv++;
+      if (g.attributes.uv1 || g.attributes.uv2) secondUv++;
+      if (o.isSkinnedMesh) skinned++;
+      for (const m of [].concat(this.originals.get(o) || [])) {
+        if (!m) continue;
+        mats.add(m);
+        for (const k of TEX_KEYS) {
+          const t = m[k], img = t && t.image;
+          if (!img || !img.width) continue;
+          const key = t.source || t, e = texs.get(key) || texs.set(key, { use: [], width: img.width, height: img.height }).get(key);
+          if (!e.use.includes(TEX_NAMES[k])) e.use.push(TEX_NAMES[k]);
+        }
+      }
+    });
+    const size = new THREE.Box3().setFromObject(this.model, true).getSize(new THREE.Vector3());
+    const uv = this.uvGroups();
+    const info = {
+      name: this.modelName, triangles: st.tris, vertices: st.verts, meshes: st.meshes, skinnedMeshes: skinned, materials: mats.size,
+      textures: [...texs.values()].map(e => ({ use: e.use.join(' + '), width: e.width, height: e.height })), largestTexture: st.textureMax,
+      uv: { meshesWithUv: withUv, meshesWithSecondUv: secondUv, layouts: uv.map(G => ({ texture: G.tex ? [G.tex.image.width, G.tex.image.height] : null, triangles: G.tris })) },
+      bones: st.bones, mainBodyBones: st.humanoid, animations: this.clips.length,
+      size: [size.x, size.y, size.z].map(x => +x.toFixed(2)), aiLabel: st.aiLabel,
+    };
+    this._info = { key, info };
+    return info;
+  }
+
+  // The same numbers as rows to show: [what, value, is it a detail of the row above].
+  infoRows(info = this.meshInfo()) {
+    if (!info) return [];
+    const num = n => Math.round(n).toLocaleString('en-US');
+    return [['Triangles', num(info.triangles)], ['Vertices', num(info.vertices)], ['Meshes', String(info.meshes)], ['Materials', String(info.materials)],
+      ['Textures', info.textures.length ? String(info.textures.length) : 'none'], ...info.textures.map(t => [t.use, `${t.width} × ${t.height}`, true]),
+      ['UV layouts', info.uv.layouts.length ? String(info.uv.layouts.length) : 'none'],
+      ['Bones', info.bones ? String(info.bones) : 'none'], ...(info.bones ? [['main body bones', `${info.mainBodyBones} of 22`, true]] : []),
+      ['Animations', info.animations ? String(info.animations) : 'none'], ['Size (w × h × d)', `${info.size[0]} × ${info.size[1]} × ${info.size[2]} m`]];
+  }
+
+  // The model's triangles by the base-colour picture they are painted with: one UV layout for each
+  // picture (and one for the triangles with none), the one with the most triangles first.
+  uvGroups() {
+    const groups = new Map();
+    if (!this.model) return [];
+    this.model.traverse(o => {
+      if (!o.isMesh || o.userData.isOutline || !o.geometry.attributes.uv) return;
+      const g = o.geometry, mats = [].concat(this.originals.get(o) || []), all = g.index ? g.index.count : g.attributes.position.count;
+      const ranges = mats.length > 1 && g.groups.length ? g.groups : [{ start: 0, count: all, materialIndex: 0 }];
+      for (const rg of ranges) {
+        const m = mats[rg.materialIndex] || mats[0];
+        const tex = m && m.map && m.map.image && m.map.image.width ? m.map : null;
+        const key = tex ? tex.source || tex : 'none', count = Math.max(0, Math.min(rg.count, all - rg.start));
+        const G = groups.get(key) || groups.set(key, { tex, parts: [], tris: 0 }).get(key);
+        G.parts.push({ g, start: rg.start, count });
+        G.tris += Math.floor(count / 3);
+      }
+    });
+    return [...groups.values()].filter(G => G.tris).sort((a, b) => b.tris - a.tris);
+  }
+
+  // The flat view of a UV layout: the texture, and on it the edges of every triangle that is painted
+  // from it. Kept until the model changes. set: which layout, when the model has several textures.
+  uvSheet({ size = 1024, set = 0 } = {}) {
+    const groups = this.uvGroups();
+    if (!groups.length) return { sets: 0, set: 0, canvas: null, triangles: 0, texture: null, outside: 0 };
+    const at = ((set % groups.length) + groups.length) % groups.length, G = groups[at];
+    const key = `${this.rev}|${at}|${size}|${G.tris}|${G.tex ? G.tex.uuid + (G.tex.source ? G.tex.source.uuid : '') : ''}`;
+    if (this._uv && this._uv.key === key) return this._uv.sheet;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#17181b';
+    c.fillRect(0, 0, size, size);
+    let drew = false;
+    if (G.tex) {
+      try { c.drawImage(G.tex.image, 0, 0, size, size); drew = true; } catch { drew = false; } // a compressed texture cannot be drawn here
+      if (drew) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, size, size); } // a little darker, so the lines read
+    }
+    if (!drew) {
+      c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; c.beginPath();
+      for (let i = 1; i < 8; i++) { const p = Math.round(i * size / 8) + 0.5; c.moveTo(p, 0); c.lineTo(p, size); c.moveTo(0, p); c.lineTo(size, p); }
+      c.stroke();
+    }
+    // A picture loaded the usual way has its first row at the bottom of the UV square (flipY); glTF's has it at the top.
+    const flip = G.tex ? G.tex.flipY : true, Y = v => (flip ? 1 - v : v) * size;
+    const step = Math.max(1, Math.ceil(G.tris / 400000)); // a very dense model: every second or third triangle
+    let outside = 0;
+    c.strokeStyle = 'rgba(255,255,255,.6)';
+    c.lineWidth = Math.max(0.6, size / 1400);
+    for (const { g, start, count } of G.parts) {
+      const uv = g.attributes.uv, idx = g.index;
+      let n = 0;
+      c.beginPath();
+      for (let t = start; t + 2 < start + count; t += 3 * step) {
+        const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+        const u0 = uv.getX(i0), v0 = uv.getY(i0), u1 = uv.getX(i1), v1 = uv.getY(i1), u2 = uv.getX(i2), v2 = uv.getY(i2);
+        if (Math.min(u0, v0, u1, v1, u2, v2) < -0.001 || Math.max(u0, v0, u1, v1, u2, v2) > 1.001) outside++;
+        c.moveTo(u0 * size, Y(v0)); c.lineTo(u1 * size, Y(v1)); c.lineTo(u2 * size, Y(v2)); c.closePath();
+        if (++n === 20000) { c.stroke(); c.beginPath(); n = 0; }
+      }
+      c.stroke();
+    }
+    const sheet = { sets: groups.length, set: at, canvas: cv, triangles: G.tris, texture: G.tex ? [G.tex.image.width, G.tex.image.height] : null, textureDrawn: drew, outside: outside * step, everyNth: step };
+    this._uv = { key, sheet };
+    return sheet;
+  }
+
+  // One picture of the mesh for Claude and for a write-up: the model in the view on screen with the
+  // wireframe over it, the flat UV layout with its texture, and the numbers, side by side.
+  async inspectSheet({ set = 0 } = {}) {
+    if (!this.model) throw new Error('Load a model first.');
+    const info = this.meshInfo(), uv = this.uvSheet({ size: 1024, set });
+    const P = 720, HEAD = 44, SIDE = 420, cv = document.createElement('canvas');
+    cv.width = P * 2 + SIDE; cv.height = P + HEAD;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#14161a'; c.fillRect(0, 0, cv.width, cv.height);
+    // the model, framed for a square picture from where the camera stands now
+    const r = this.renderer, cam = this.camera;
+    const keep = { ratio: r.getPixelRatio(), size: r.getSize(new THREE.Vector2()), aspect: cam.aspect, pos: cam.position.clone(), target: this.orbit.target.clone(), wire: this.settings.wire };
+    this.helpers(false);
+    try {
+      r.setPixelRatio(2); // drawn at twice the size and scaled down: finer lines
+      r.setSize(P, P, false);
+      cam.aspect = 1;
+      cam.updateProjectionMatrix();
+      this.frameModel();
+      this.settings.wire = true;
+      this.renderView();
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(r.domElement, 0, HEAD, P, P);
+    } finally {
+      this.settings.wire = keep.wire;
+      cam.position.copy(keep.pos);
+      this.orbit.target.copy(keep.target);
+      cam.aspect = keep.aspect;
+      cam.updateProjectionMatrix();
+      this.orbit.update();
+      r.setPixelRatio(keep.ratio);
+      r.setSize(keep.size.x, keep.size.y, false); // back to the size it had, also where the view has no size (a hidden window)
+      this.resize();
+      this.helpers(true);
+      this.renderView();
+    }
+    if (uv.canvas) c.drawImage(uv.canvas, P, HEAD, P, P);
+    else { c.fillStyle = '#1b1d21'; c.fillRect(P, HEAD, P, P); }
+    c.strokeStyle = '#14161a'; c.lineWidth = 2; c.strokeRect(P, HEAD, P, P);
+    // the numbers
+    const rows = this.infoRows(info);
+    const x = P * 2 + 22;
+    let y = HEAD + 40;
+    c.textBaseline = 'middle';
+    c.font = '600 22px system-ui, sans-serif'; c.fillStyle = '#fff';
+    c.fillText(info.name || 'Model', x, y, SIDE - 40);
+    y += 22;
+    for (const [k, v, sub] of rows) {
+      y += 30;
+      c.font = `${sub ? 13 : 15}px system-ui, sans-serif`; c.fillStyle = sub ? '#8f959f' : '#aab0ba'; c.textAlign = 'left';
+      c.fillText(k, x + (sub ? 14 : 0), y, SIDE * 0.55);
+      c.font = `600 ${sub ? 13 : 15}px system-ui, sans-serif`; c.fillStyle = sub ? '#c3c8d0' : '#f1f3f6'; c.textAlign = 'right';
+      c.fillText(v, cv.width - 22, y, SIDE * 0.5);
+    }
+    c.textAlign = 'left';
+    c.font = '600 14px system-ui, sans-serif'; c.fillStyle = '#fff';
+    c.fillText('Wireframe over the model', 10, HEAD / 2);
+    c.fillText(uv.canvas ? `UV layout${uv.sets > 1 ? ` ${uv.set + 1} of ${uv.sets}` : ''}${uv.texture ? `, on its ${uv.texture[0]} × ${uv.texture[1]} texture` : ', no texture'}` : 'No UV layout', P + 10, HEAD / 2, P - 20);
+    c.fillText('Numbers', x, HEAD / 2);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    return { blob, info, uv: { sets: uv.sets, set: uv.set, triangles: uv.triangles, texture: uv.texture, outside: uv.outside } };
+  }
+
   // ---------- game-ready tools ----------
   async decimate(ratio) {
     if (!this.model) throw new Error('No model loaded.');
@@ -892,8 +1105,7 @@ export class Viewer extends EventTarget {
     if (transparent) this.scene.background = null;
     r.setPixelRatio(scale);
     r.setClearColor(0x000000, transparent ? 0 : 1);
-    r.clear();
-    r.render(this.scene, this.camera);
+    this.renderView();
     const blob = await new Promise(res => r.domElement.toBlob(res, 'image/png'));
     this.scene.background = bg;
     r.setPixelRatio(pr);

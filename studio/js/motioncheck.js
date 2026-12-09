@@ -5,6 +5,8 @@
 // them) and does (what the motion is, in plain words, to hold against what was asked for).
 // With pictures it also draws a sheet of frames from the front and the side, with the floor
 // as a line and every hand point that is inside the body as a red dot.
+// It also tests skin that hangs below the waist and is no leg (a cape, a long coat, a skirt,
+// a tail) against the legs' triangles: its points inside a leg are blue dots in the sheet.
 // Lengths are in units of the character's height (0.01 = 1% of its height).
 import * as THREE from 'three';
 import { bonesOf, canonicalBones, applyRest } from './retarget.js';
@@ -24,9 +26,19 @@ export const LIMITS = {
   air: 0.03,        // both feet higher than this: in the air
   jerk: 0.08,       // a sudden change in a hand's movement between frames
   loop: 0.05,       // the last frame differs from the first by more than this
+  hang: 0.45,       // skin of no leg, lower than this share of the thigh's length under the hip joints, hangs (a cape, a coat, a skirt, a tail)
+  hangLow: 0.7,     // ...when some of it reaches at least this far down: the seat of a pair of trousers does not
+  hangPoints: 24,   // ...and there are at least this many of its points
+  clothPoint: 0.01, // a frame has hanging skin inside a leg when this share of its points is inside (and two of them at least)
+  clothFrames: 0.02, // hanging skin inside a leg for more than this share of the frames
+  clothShare: 0.02, // ...with at least this share of its points inside at the worst frame
 };
 
 const SIDES = ['left', 'right'];
+const LEGS = ['leftupleg', 'rightupleg', 'leftleg', 'rightleg'];
+// The parts whose skin can hang below the waist without being a leg. Skin of a bone that
+// belongs to no part of the body (a cape's own bones under the root) counts too.
+const TRUNK = ['hips', 'spine', 'spine1', 'spine2'];
 const SOLID = ['hips', 'spine', 'spine1', 'spine2', 'neck', 'head', 'leftupleg', 'rightupleg', 'leftleg', 'rightleg'];
 const PART = { hips: 'the hips', spine: 'the belly', spine1: 'the chest', spine2: 'the chest', neck: 'the neck', head: 'the head',
   leftupleg: 'the left thigh', rightupleg: 'the right thigh', leftleg: 'the left shin', rightleg: 'the right shin' };
@@ -56,9 +68,9 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
     if (!by[need]) throw new Error(`This check is for two-legged, two-armed characters, and this one has no ${need} bone. For a creature, look at screenshots from the front and the side instead.`);
   }
   const partOf = b => { for (let p = b; p && p.isBone; p = p.parent) { const c = names.get(p); if (c) return c; } return null; };
-  const parts = {};
+  const parts = {}, trunk = [];
   v.model.traverse(o => {
-    if (!o.isSkinnedMesh || !o.geometry.attributes.skinWeight) return;
+    if (!o.isSkinnedMesh || !o.geometry.attributes.skinWeight || o.userData.isOutline) return; // the selection's outline is the same skin again
     const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
     const step = Math.max(1, Math.floor(pos.count / 8000));
     for (let i = 0; i < pos.count; i += step) {
@@ -66,6 +78,7 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
       for (let j = 1; j < 4; j++) if (sw.getComponent(i, j) > sw.getComponent(i, k)) k = j;
       const part = partOf(o.skeleton.bones[si.getComponent(i, k)]);
       if (part) (parts[part] ||= []).push([o, i]);
+      if (!part || TRUNK.includes(part)) trunk.push([o, i]);
     }
   });
   const tmp = new THREE.Vector3();
@@ -86,7 +99,7 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
   // point finds the triangles beside it (left and right) and the ones before and behind it.
   const tris = {};
   v.model.traverse(o => {
-    if (!o.isSkinnedMesh || !o.geometry.attributes.skinWeight) return;
+    if (!o.isSkinnedMesh || !o.geometry.attributes.skinWeight || o.userData.isOutline) return;
     const g = o.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, idx = g.index;
     const where = new Float32Array(pos.count * 3), part = new Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
@@ -140,6 +153,26 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
     const holds = p => { const q = [p.x, p.y, p.z]; for (let a = 0; a < 3; a++) if (q[a] <= lo[a] || q[a] >= hi[a]) return false; return between(grids[0], q) && between(grids[1], q); };
     boxes.push({ part, bone: by[part], holds, inv: by[part].matrixWorld.clone().invert() });
   }
+  // Skin that hangs below the waist and is no leg: a cape, a long coat, a skirt, a tail. It is the
+  // skin of the trunk (or of bones outside the body) that lies lower than partway down the thigh,
+  // when some of it reaches well down the thigh, which the seat of trousers does not. A point that
+  // is inside a leg as the character stands at rest is left out: the model was made that way.
+  const legBoxes = boxes.map((b, k) => (LEGS.includes(b.part) ? k : -1)).filter(k => k >= 0);
+  let hanging = [], hangLow = null;
+  if (LEGS.every(k => by[k]) && legBoxes.length) {
+    const hipY = (world(by.leftupleg).y + world(by.rightupleg).y) / 2, thigh = hipY - (world(by.leftleg).y + world(by.rightleg).y) / 2;
+    if (thigh > 0) {
+      const under = trunk.map(e => [e, at(e)]).filter(([, p]) => p.y < hipY - LIMITS.hang * thigh);
+      let low = Infinity;
+      for (const [, p] of under) if (p.y < low) low = p.y;
+      if (under.length >= LIMITS.hangPoints && low < hipY - LIMITS.hangLow * thigh) {
+        hanging = under.filter(([, p]) => !legBoxes.some(k => boxes[k].holds(p))).map(([e]) => e);
+        if (hanging.length > 1500) { const every = Math.ceil(hanging.length / 1500); hanging = hanging.filter((e, i) => i % every === 0); }
+        if (hanging.length < LIMITS.hangPoints) hanging = [];
+        else hangLow = low;
+      }
+    }
+  }
   const left = by.leftupleg && by.rightupleg ? world(by.leftupleg).sub(world(by.rightupleg)).setY(0).normalize() : new THREE.Vector3(1, 0, 0);
   const front = new THREE.Vector3().crossVectors(left, UP);
   const hipsRest = by.hips.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -159,6 +192,8 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
   }
   const mark = b => b ? +((world(b).y - floor) / height).toFixed(2) : null;
   const body = { head: mark(by.head), shoulders: by.leftarm && by.rightarm ? +((mark(by.leftarm) + mark(by.rightarm)) / 2).toFixed(2) : null, hips: mark(by.hips) };
+  // hanging: the points of a cape, coat, skirt or tail that are tested against the legs, and how low it reaches.
+  if (hanging.length) body.hanging = { points: hanging.length, reachesDownTo: +((hangLow - floor) / height).toFixed(2) };
 
   // One frame, measured. dots: also keep the hand and wrist points that are inside the body.
   const frame = dots => {
@@ -166,7 +201,7 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
     const q = by.hips.getWorldQuaternion(new THREE.Quaternion()).multiply(hipsRest);
     const lat = left.clone().applyQuaternion(q).setY(0).normalize(), fwd = new THREE.Vector3().crossVectors(lat, UP);
     const hips = world(by.hips);
-    const out = { inside: 0, wrist: 0, in: { left: 0, right: 0 }, part: null, lat, fwd, hips, face: Math.atan2(fwd.x, fwd.z) * DEG, pos: {}, dots: dots ? [] : null };
+    const out = { inside: 0, wrist: 0, in: { left: 0, right: 0 }, part: null, lat, fwd, hips, face: Math.atan2(fwd.x, fwd.z) * DEG, pos: {}, dots: dots ? [] : null, cloth: 0, clothIn: {}, clothDots: dots ? [] : null };
     const carried = boxes.map(b => b.bone.matrixWorld.clone().multiply(b.inv).invert());
     const hit = {};
     const inBody = p => { for (let k = 0; k < boxes.length; k++) if (boxes[k].holds(p.clone().applyMatrix4(carried[k]))) return boxes[k].part; return null; };
@@ -194,6 +229,16 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
         tilt: on ? tilt : 0, lean: Math.abs(edge) > Math.abs(toe) ? 'on its edge' : toe > 0 ? 'toes up' : 'heel up' };
       out.pos[side + 'hand'] = world(by[side + 'hand']);
       out.pos[side + 'foot'] = world(F.foot);
+    }
+    // The hanging skin (a cape, a coat, a skirt, a tail): its points that are inside a leg now.
+    for (const e of hanging) {
+      const p = at(e);
+      for (const k of legBoxes) {
+        if (!boxes[k].holds(p.clone().applyMatrix4(carried[k]))) continue;
+        out.cloth++; out.clothIn[boxes[k].part] = (out.clothIn[boxes[k].part] || 0) + 1;
+        if (dots) out.clothDots.push(p);
+        break;
+      }
     }
     // The parts the hands are in, the fullest first; a part with only a few of the points is left out.
     out.part = Object.keys(hit).sort((a, b) => hit[b] - hit[a]).filter(k => hit[k] >= 0.15 * out.inside).slice(0, 2);
@@ -242,6 +287,21 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
     if (wristRows >= minRows && wristShare >= LIMITS.handShare) {
       problems.push(`A wrist goes inside the body: ${wristRows} of ${n} frames, worst at frame ${wrist.frame} (${pct(wristShare)}% of the wrist's points inside).`);
       lookAt(wrist.frame, 'wrist in body');
+    }
+
+    // A cape, a long coat, a skirt or a tail through a leg.
+    const clothMin = Math.max(2, Math.ceil(LIMITS.clothPoint * hanging.length));
+    const clothRows = rows.filter(r => r.cloth >= clothMin).length, touchRows = rows.filter(r => r.cloth > 0).length, cloth = worst(r => r.cloth);
+    const clothShare = hanging.length ? cloth.value / hanging.length : 0;
+    if (touchRows) {
+      const r = rows[cloth.frame], legs = Object.keys(r.clothIn).sort((a, b) => r.clothIn[b] - r.clothIn[a]).filter(k => r.clothIn[k] >= 0.15 * r.cloth).slice(0, 2).map(k => PART[k]).join(' and ') || 'a leg';
+      if (clothRows >= Math.max(2, Math.ceil(LIMITS.clothFrames * n)) && clothShare >= LIMITS.clothShare) {
+        problems.push(`Skin that hangs below the waist (a cape, a coat, a skirt or a tail) passes through ${legs}: ${clothRows} of ${n} frames, worst at frame ${cloth.frame} (${pct(clothShare)}% of its points inside a leg).`);
+        lookAt(cloth.frame, 'cloth in leg');
+      } else {
+        notes.push(`Skin that hangs below the waist (a cape, a coat, a skirt or a tail) touches ${legs} in ${touchRows} of ${n} frames (frame ${cloth.frame}): look at the blue dots in the picture.`);
+        lookAt(cloth.frame, 'cloth touches leg');
+      }
     }
 
     // Feet: through each other, under the floor, off the floor, not flat.
@@ -353,6 +413,7 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
       frames: n,
       handsInBody: handRows, handPointsInBody: Math.max(0, hand.value), handPoints,
       wristsInBody: wristRows, wristPointsInBody: Math.max(0, wrist.value), wristPoints,
+      clothInLegs: clothRows, clothPointsInLegs: Math.max(0, cloth.value), clothPoints: hanging.length,
       feetOverlap: r4(Math.max(0, overlap)), underFloor: r4(under), offFloor: r4(gap),
       kind: stepping ? 'stepping' : 'standing', soleTilt: +soleTilt.toFixed(1),
       standingTilt: +Math.max(...rows.map(r => Math.max(r.left.tilt, r.right.tilt))).toFixed(1),
@@ -390,7 +451,8 @@ export async function motionCheck(v, only, { pictures = false } = {}) {
 // A sheet of frames of the clip on screen: each column a frame, seen level from the character's
 // own front and from its right side (its front to the right), as it faces on the first frame,
 // and its feet close up from that side. The floor is the orange line; red dots are hand and
-// wrist points inside the body. Drawn in one go, at its own size, so the 3D view does not flicker.
+// wrist points inside the body, blue dots points of a cape, coat, skirt or tail inside a leg.
+// Drawn in one go, at its own size, so the 3D view does not flicker.
 async function sheet(v, { title, cols, frame, floor, height, fwd, lat }) {
   const CW = 260, CH = 300, FH = 160, HEAD = 46;
   const ahead = [fwd.x, 0, fwd.z], beside = [-lat.x, 0, -lat.z];
@@ -404,6 +466,10 @@ async function sheet(v, { title, cols, frame, floor, height, fwd, lat }) {
   v.helpers(false);
   for (const o of v.scene.children) if (o !== v.model && !o.isLight && o.visible) { o.visible = false; keep.hid.push(o); }
   v.model.visible = true;
+  // A skinned mesh is left out of a view by where it stood at rest: a character that has walked
+  // away from there would be missing from the side views. So nothing is left out while this is drawn.
+  keep.culled = [];
+  v.model.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; keep.culled.push(o); } });
   v.scene.background = new THREE.Color(0x3b4048);
   r.setPixelRatio(1);
   try {
@@ -433,6 +499,8 @@ async function sheet(v, { title, cols, frame, floor, height, fwd, lat }) {
         g.beginPath(); g.rect(c * CW, w.top, CW, w.h); g.clip();
         g.fillStyle = 'rgba(255,32,32,.85)';
         for (const d of row.dots) { const [x, y] = px(d); g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+        g.fillStyle = 'rgba(40,190,255,.9)';
+        for (const d of row.clothDots) { const [x, y] = px(d); g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
         g.restore();
       }
       g.strokeStyle = '#14161a'; g.lineWidth = 2;
@@ -444,6 +512,7 @@ async function sheet(v, { title, cols, frame, floor, height, fwd, lat }) {
   } finally {
     v.scene.background = keep.bg;
     for (const o of keep.hid) o.visible = true;
+    for (const o of keep.culled) o.frustumCulled = true;
     v.model.visible = keep.shown;
     r.setPixelRatio(pr);
     r.setSize(keep.size.x, keep.size.y, false);
@@ -459,6 +528,9 @@ async function sheet(v, { title, cols, frame, floor, height, fwd, lat }) {
     g.fillStyle = 'rgba(20,22,26,.8)'; g.fillRect(2, y, g.measureText(t).width + 12, 20);
     g.fillStyle = '#d8dce3'; g.fillText(t, 8, y + 10);
   });
-  g.fillStyle = '#ffb020'; g.fillText('orange line: the floor     red dots: hand or wrist points inside the body', cv.width - 440, 13);
+  const legend = [['#ffb020', 'orange line: the floor'], ['#ff6a6a', 'red dots: hand or wrist points inside the body'], ['#48c4ff', 'blue dots: cape, coat, skirt or tail points inside a leg']];
+  let lx = cv.width - 8 - legend.reduce((w, [, t]) => w + g.measureText(t).width + 18, -18);
+  if (lx < g.measureText(title).width * 1.2 + 24) { legend.pop(); lx = cv.width - 8 - legend.reduce((w, [, t]) => w + g.measureText(t).width + 18, -18); } // a narrow sheet
+  for (const [colour, t] of legend) { g.fillStyle = colour; g.fillText(t, lx, 13); lx += g.measureText(t).width + 18; }
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
