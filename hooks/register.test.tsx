@@ -467,6 +467,21 @@ test('with no NVIDIA card found, the engines question says so before any downloa
   expect(seen.posts.some(p => p.path === '/api/engine/setup')).toBe(false)
 })
 
+test('on a Mac the engine downloads are not offered, and the Tripo question says why', async ($, on) => {
+  const note = 'This is a Mac (Apple M2). The free engines only run on a Windows PC with an NVIDIA graphics card, so they will not run on it.'
+  const seen = newcomer(on as never, { otherCard: { name: 'Apple M2', kind: 'mac', note }, answers: { Tripo: () => 'No, not now', Exports: () => 'No copies', Codex: () => 'No' } })
+  await $.session.start({ cwd: '/Users/t/game', surface: 'desktop', isInteractive: true })
+  const ran = await $.command.run({ command: '3d', args: '' } as never)
+  expect(seen.asked.map(a => a.header)).toEqual(['Tripo', 'Exports', 'Codex'])
+  const tripo = seen.asked[0]
+  expect(tripo?.question).toContain(note)
+  expect(tripo?.question).toContain('not offering those downloads')
+  expect(tripo?.question).toContain('The studio itself works here')
+  expect(seen.posts.some(p => p.path === '/api/engine/setup')).toBe(false)
+  expect(String(ran.text ?? '')).toContain('This is a Mac (Apple M2)')
+  expect(seen.stored.setup).toBe('done')
+})
+
 test('on a PC with an AMD card the engine downloads are not offered, and the Tripo question says why', async ($, on) => {
   const note = 'This PC has an AMD graphics card (AMD Radeon RX 7800 XT). The free engines only run on NVIDIA cards, so they will not run on it.'
   const seen = newcomer(on as never, { otherCard: { name: 'AMD Radeon RX 7800 XT', kind: 'amd', note }, answers: { Tripo: () => 'No, not now', Exports: () => 'No copies', Codex: () => 'No' } })

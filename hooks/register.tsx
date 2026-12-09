@@ -63,7 +63,7 @@ const TOOL_DESCRIPTION = [
 ].join('\n')
 
 const SECTION =
-  'Just Add Z mod: when the person works on 3D models, rigging, animation, skill effects (VFX flipbooks) or game exports, they can open Just Add Z with /3d, and you can drive it with the studio tool (mcp__just-add-z__studio; load it with ToolSearch if it is deferred). Look at the view by taking a screenshot and reading the PNG. After you add, make or change a motion, its motion_check command says how clean it is (hands inside the body, feet flat and on the floor) and draws the frames to look at; the mod\'s check-work skill has the steps to follow before you show, export or film a character. Suggest Mixamo animations that fit their character with its suggest command. For spiders and other bodies that are not human, its creature command makes walk, idle and attack motions, free. The free engines run on the person\'s PC (Pixal3D or TRELLIS.2 for models, SkinTokens for bones, Kimodo for motions from words, Wan 2.2 for effect videos); downloading one (engine_setup) needs their yes to its size and licence first. A person\'s first /3d asks a few setup questions (engines, Tripo, a folder for exports, the question after Codex jobs); /3d setup asks them again. The mod\'s setup skill has the steps for a new person: what their PC can run, the setup questions, Tripo\'s two ways, and a studio that does not start; follow it when the person is new, asks how this works, or something is not set up. Tripo is the paid choice: its steps take approved: true only after the person agreed to the price; never ask for or type the Tripo key. When Tripo\'s own connector is connected (tools named mcp__tripo__…), you can make the model there instead, with the person\'s Tripo Studio credits and their yes to each paid step, then load its file into the studio. After a Codex picture job for 3D or for effect sheets, this mod asks the person in a dialog and, on a yes, tells you what to do with the pictures.'
+  'Just Add Z mod: when the person works on 3D models, rigging, animation, skill effects (VFX flipbooks) or game exports, they can open Just Add Z with /3d, and you can drive it with the studio tool (mcp__just-add-z__studio; load it with ToolSearch if it is deferred). Look at the view by taking a screenshot and reading the PNG. After you add, make or change a motion, its motion_check command says how clean it is (hands inside the body, feet flat and on the floor) and draws the frames to look at; the mod\'s check-work skill has the steps to follow before you show, export or film a character. Suggest Mixamo animations that fit their character with its suggest command. For spiders and other bodies that are not human, its creature command makes walk, idle and attack motions, free. The free engines run on the person\'s PC (Pixal3D or TRELLIS.2 for models, SkinTokens for bones, Kimodo for motions from words, Wan 2.2 for effect videos); downloading one (engine_setup) needs their yes to its size and licence first. On a Mac the free engines cannot run and are never offered (engine_status says so): there, models and bones come from the person's own files, Mixamo or Tripo. A person\'s first /3d asks a few setup questions (engines, Tripo, a folder for exports, the question after Codex jobs); /3d setup asks them again. The mod\'s setup skill has the steps for a new person: what their PC can run, the setup questions, Tripo\'s two ways, and a studio that does not start; follow it when the person is new, asks how this works, or something is not set up. Tripo is the paid choice: its steps take approved: true only after the person agreed to the price; never ask for or type the Tripo key. When Tripo\'s own connector is connected (tools named mcp__tripo__…), you can make the model there instead, with the person\'s Tripo Studio credits and their yes to each paid step, then load its file into the studio. After a Codex picture job for 3D or for effect sheets, this mod asks the person in a dialog and, on a yes, tells you what to do with the pictures.'
 
 const KEYWORDS = /\b(3d|mixamo|rig|rigging|rigged|fbx|glb|gltf|usdz|bvh|mocap|turntable|retarget\w*|low[- ]?poly|polygons?|vfx|flipbook|sprite ?sheets?)\b/i
 
@@ -138,6 +138,25 @@ async function studioFolder($: EngineInterface): Promise<string | null> {
   return dir && (await $.fs.exists(`${dir}/server.py`).catch(() => false)) ? dir : null
 }
 
+// Which system the mod runs on: what Python is called there, and what to tell a person who has none.
+type System = 'windows' | 'macos' | 'linux'
+
+async function systemOf($: EngineInterface): Promise<System> {
+  let platform: string | undefined
+  try {
+    platform = (await $.session.info()).platform
+  } catch {
+    platform = undefined
+  }
+  return platform === 'macos' ? 'macos' : platform === 'linux' || platform === 'wsl' ? 'linux' : 'windows'
+}
+
+const PYTHON_HELP: Record<System, string> = {
+  windows: 'python.org/downloads, with "Add python.exe to PATH" ticked in its installer',
+  macos: 'python.org/downloads, or "xcode-select --install" in Terminal',
+  linux: "the python3 package of your system's package manager",
+}
+
 // Start server.py in the background (it outlives this session); it returns once the server answers.
 // The person's settings, exports and downloads list go to the plugin's data folder, kept across updates.
 async function startServer($: EngineInterface, open = true): Promise<void> {
@@ -149,19 +168,26 @@ async function startServer($: EngineInterface, open = true): Promise<void> {
   let last = ''
   // Whether a Python ran at all. Without one, Windows answers "Python was not found" from its Store
   // shortcut (code 9009) and the py launcher "No suitable Python runtime found"; the person is then told what to install.
+  // A Mac and Linux call it python3 (a Mac without it answers with a note about its developer tools). On
+  // Windows that name can be the Store's empty shortcut, so there it is python, then the py launcher.
+  const system = await systemOf($)
+  const pythons = system === 'windows' ? [['python'], ['py', '-3']] : [['python3'], ['python']]
   let hasPython = false
-  for (const py of [['python'], ['py', '-3']]) {
+  for (const py of pythons) {
+    let said = ''
     try {
       const r = await $.process.run([...py, ...args], { cwd: dir, timeoutMs: 25000 })
       if (r.exitCode === 0) return
-      last = (r.stderr || r.stdout).trim()
-      if (r.exitCode !== 9009 && !/Python was not found|No suitable Python|not recognized/i.test(last)) hasPython = true
+      said = (r.stderr || r.stdout).trim()
+      if (r.exitCode !== 9009 && !/Python was not found|No suitable Python|not recognized|xcode-select|developer tools/i.test(said)) hasPython = true
     } catch (err) {
-      last = asError(err)
-      if (/tim(e|ed) ?out/i.test(last)) hasPython = true
+      said = asError(err)
+      if (/tim(e|ed) ?out/i.test(said)) hasPython = true
     }
+    // Away from Windows the first name (python3) is the one whose answer says what went wrong.
+    if (system === 'windows' || !last) last = said
   }
-  const fix = hasPython ? '' : ' It needs Python 3: install it from python.org/downloads, tick "Add python.exe to PATH" in its installer, then type /3d again.'
+  const fix = hasPython ? '' : ` It needs Python 3 (${PYTHON_HELP[system]}): install it, then type /3d again.`
   throw new Error(`Python could not start Just Add Z.${fix} ${last.slice(0, 300)}`)
 }
 
@@ -210,13 +236,13 @@ async function ensureOpen($: EngineInterface): Promise<boolean> {
   } finally {
     await update($, note, () => null)
   }
-  if (!h) throw new Error('Just Add Z did not start. Check that Python 3 is installed (python.org/downloads, with "Add python.exe to PATH" ticked), then type /3d again.')
+  if (!h) throw new Error(`Just Add Z did not start. Check that Python 3 is installed (${PYTHON_HELP[await systemOf($)]}), then type /3d again.`)
   if (h.windows === 0) throw new Error('Just Add Z is running, but its window did not connect. Open http://localhost:8765 in Chrome or Edge.')
   return true
 }
 
 // Brings the open 3D window in front of other windows. False when there is no such window
-// (the studio is only in a browser tab); null when the server cannot look (not Windows, older server).
+// (the studio is only in a browser tab); null when the server cannot look (a Mac or Linux, an older server).
 async function showWindow($: EngineInterface): Promise<boolean | null> {
   try {
     const r = await post($, '/api/show-window', {})
@@ -616,7 +642,8 @@ type Setup = {
   hasCard: boolean
   card: { name: string; gb: number } | null
   // When no NVIDIA card answered: the server's sentence on why, and whether Windows names an AMD or Intel
-  // card instead (the engines are then not offered) or an NVIDIA one without its driver.
+  // card instead (the engines are then not offered) or an NVIDIA one without its driver. On a Mac or Linux
+  // the kind is "mac" or "linux": the engines cannot be installed there, so they are not offered either.
   cardNote: string
   cardKind: string
   prices: Prices
@@ -709,15 +736,17 @@ async function firstRun($: EngineInterface, isFirst: boolean): Promise<FirstRun 
   const offered = ENGINE_CHOICES.map(c => ({ name: c.name, what: c.what, parts: c.parts.filter(p => info.parts[p] && !(PART_READY[p] ?? []).every(k => info.ready[k])) })).filter(
     c => c.parts.length,
   )
-  // On an AMD or Intel card the engines cannot run, so they are not offered: the Tripo question opens with why.
-  const isOtherCard = !info.hasCard && (info.cardKind === 'amd' || info.cardKind === 'intel') && !!info.cardNote
+  // On an AMD or Intel card, and on a Mac or Linux, the engines cannot run, so they are not offered: the Tripo
+  // question opens with why.
+  const isOtherSystem = info.cardKind === 'mac' || info.cardKind === 'linux'
+  const isOtherCard = !info.hasCard && (info.cardKind === 'amd' || info.cardKind === 'intel' || isOtherSystem) && !!info.cardNote
   let lead = ''
   if (info.isSettingUp) said.push('The free engines are downloading already.')
   else if (offered.length && isOtherCard) {
-    lead = `${info.cardNote} So I am not offering those downloads. The studio itself works on any graphics card: it opens your files, fits Mixamo animations, makes creature motions and effect sheets, and exports for game engines.
+    lead = `${info.cardNote} So I am not offering those downloads. The studio itself works ${isOtherSystem ? 'here' : 'on any graphics card'}: it opens your files, fits Mixamo animations, makes creature motions and effect sheets, and exports for game engines.
 
 `
-    said.push(`${info.cardNote} The rest of the studio works on any card.`)
+    said.push(`${info.cardNote} The rest of the studio works ${isOtherSystem ? 'here' : 'on any card'}.`)
   } else if (offered.length) {
     const labels = offered.map(c => `${c.name} · ${gb(sizeOf(c.parts))}`)
     const isSmallCard = !!info.card && info.card.gb < 15 && offered.some(c => c.parts.includes('rig'))

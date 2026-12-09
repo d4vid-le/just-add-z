@@ -522,6 +522,11 @@ function studioMain() {
   let setupTimer = null;
   async function refreshEngines() {
     try { engines = await engineStatus(); } catch { engines = null; }
+    // On a Mac or Linux the free engines cannot run (the server says so): the choices that work there are picked.
+    if (engines && engines.local && engines.local.can_install === false) {
+      ui.engine = 'tripo';
+      if (ui.rigEngine === 'skintokens') ui.rigEngine = 'mixamo';
+    }
     clearTimeout(setupTimer);
     if (setupRun()) setupTimer = setTimeout(refreshEngines, 3000); // show the download as it goes
     render();
@@ -1069,8 +1074,8 @@ function studioMain() {
       return {
         ...engineSummary(), tripo: t ? { key: !!t.key, prices: t.prices, animations: t.presets } : null,
         downloads: parts, comfyui_download_gb: l.comfy && !l.comfy.installed ? l.comfy_gb : 0, folder: l.dir || null,
-        graphics_card: l.gpu ? `${l.gpu.name}, ${Math.round(l.gpu.mb / 1024)} GB` : l.gpu === null ? `${l.gpu_note || 'No NVIDIA graphics card was found on this PC, and the free engines need one.'} Say so before any download, and do not start one for a card that is not NVIDIA. The rest of the studio works on any card, and Tripo makes models and bones on any PC.` : undefined,
-        note: "Free engines run on this PC: pixal3d (one picture, or several views of one thing), trellis (one picture), skintokens (bones), wan (effect videos), kimodo (motions from words; it needs llama too). Tripo is the paid cloud choice with the person's own key; never type a key yourself. A free engine that is not set up needs engine_setup, and only after the person said yes to its size and licence.",
+        graphics_card: l.can_install === false ? `${l.gpu_note || 'The free engines only run on a Windows PC with an NVIDIA graphics card.'} Do not offer or start a download. The rest of the studio works on this computer, and Tripo makes models and bones on any computer.` : l.gpu ? `${l.gpu.name}, ${Math.round(l.gpu.mb / 1024)} GB` : l.gpu === null ? `${l.gpu_note || 'No NVIDIA graphics card was found on this PC, and the free engines need one.'} Say so before any download, and do not start one for a card that is not NVIDIA. The rest of the studio works on any card, and Tripo makes models and bones on any PC.` : undefined,
+        note: l.can_install === false ? "The free engines (pixal3d, trellis, skintokens, wan, kimodo) cannot run on this computer. Models and bones come from the person's own files, from Mixamo (a free website), or from Tripo, the paid cloud choice with the person's own key; never type a key yourself. Animations, creature motions, effect sheets from presets and exports all work here." : "Free engines run on this PC: pixal3d (one picture, or several views of one thing), trellis (one picture), skintokens (bones), wan (effect videos), kimodo (motions from words; it needs llama too). Tripo is the paid cloud choice with the person's own key; never type a key yourself. A free engine that is not set up needs engine_setup, and only after the person said yes to its size and licence.",
       };
     },
     make_picture: a => makePicture(a.prompt, a.slot),
@@ -1096,6 +1101,7 @@ function studioMain() {
       await refreshEngines();
       const l = local();
       if (!l) throw new Error('The studio server could not read the engines.');
+      if (l.can_install === false) throw new Error(`${l.gpu_note || 'The free engines only run on a Windows PC with an NVIDIA graphics card.'} Nothing can be downloaded on this computer: tell the person, and offer Tripo (paid) or their own model files instead.`);
       const parts = [...new Set((Array.isArray(a.parts) ? a.parts : [a.parts]).map(x => String(x || '').toLowerCase()))].filter(k => l.parts[k]);
       if (!parts.length) throw new Error('parts: any of ' + Object.keys(l.parts).join(', '));
       const comfy = l.comfy && !l.comfy.installed && parts.some(k => !NO_COMFY.includes(k));

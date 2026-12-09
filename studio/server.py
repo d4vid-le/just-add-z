@@ -4,7 +4,7 @@ Serves the Just Add Z web app and a small bridge API so Claude (or the Claude
 mod) can drive the open 3D window: send a command, wait for the window to run
 it, get the result. Python standard library only. Listens on 127.0.0.1 only.
 
-    python server.py [--port 8765] [--open] [--data <folder>]
+    python server.py [--port 8765] [--open] [--data <folder>]      (python3 on a Mac or Linux)
 
 --data names the folder for the person's own files: settings.json (their choices and any
 Tripo key), exports/, inbox/, cache/ and server.log. The Claude mod passes its plugin data
@@ -166,6 +166,20 @@ def save_public_settings(data):
 
 
 def find_browser():
+    """Chrome or Edge, which can show the studio in a window of its own; None when neither is found."""
+    if sys.platform == "darwin":
+        for base in ("/Applications", os.path.expanduser("~/Applications")):
+            for app in ("Google Chrome", "Microsoft Edge", "Chromium"):
+                p = os.path.join(base, app + ".app", "Contents", "MacOS", app)
+                if os.path.isfile(p):
+                    return p
+        return None
+    if os.name != "nt":
+        for name in ("google-chrome", "google-chrome-stable", "microsoft-edge", "chromium", "chromium-browser"):
+            p = shutil.which(name)
+            if p:
+                return p
+        return None
     local = os.environ.get("LOCALAPPDATA", "")
     for p in (
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -198,8 +212,21 @@ def open_window(port, query="", geometry=None):
             args.append(f"--window-position={g['x']},{g['y']}")
     else:
         args.append("--window-size=1440,900")
-    subprocess.Popen(args, close_fds=True)
+    # Away from Windows the browser must not write into the server's log, nor stop when the server does.
+    apart = {} if os.name == "nt" else {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
+                                         "stderr": subprocess.DEVNULL, "start_new_session": True}
+    subprocess.Popen(args, close_fds=True, **apart)
     return {"opened": url, "browser": os.path.basename(browser)}
+
+
+def reveal(path):
+    """Shows a file in the system's own file manager: Explorer, the Finder, or the folder it is in."""
+    if os.name == "nt":
+        subprocess.Popen(["explorer", "/select," + path])
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", path])
+    else:
+        subprocess.Popen(["xdg-open", os.path.dirname(path)])
 
 
 _build = {"at": 0.0, "stamp": ""}
@@ -543,7 +570,7 @@ class Handler(BaseHTTPRequestHandler):
                 p = os.path.abspath(self.read_json().get("path", ""))
                 if not any(p == d or p.startswith(d + os.sep) for d in (EXPORTS, INBOX)) or not os.path.exists(p):
                     return self.send_json(400, {"error": "can only show files in exports or inbox"})
-                subprocess.Popen(["explorer", "/select," + p])
+                reveal(p)
                 return self.send_json(200, {"ok": True})
             if path == "/api/settings":
                 return self.send_json(200, {"ok": True, **save_public_settings(self.read_json())})

@@ -36,12 +36,13 @@ Cubi, the skeleton and the fire mage were made with Tripo AI; the soldier was ma
 
 ## What you need
 
-- Windows 10 or 11 and Claude Code (terminal or desktop app).
-- Python 3 that runs as `python` or `py -3` (from [python.org](https://www.python.org/downloads/)). The engines bring their own Python.
+- Windows 10 or 11 and Claude Code (terminal or desktop app). On a Mac the studio runs too, as a beta and without the free engines: see the last point.
+- Python 3 that runs as `python` or `py -3` (from [python.org](https://www.python.org/downloads/)); on a Mac, as `python3`. The engines bring their own Python.
 - Chrome or Microsoft Edge: the studio opens in an app window of one of them.
 - The studio itself runs on any graphics card: NVIDIA, AMD or Intel.
 - For the free engines: an NVIDIA graphics card and disk space, about 86 GB for all of them or less for the parts you pick. Bones need 16 GB of graphics memory or more. Llama 3, which reads the words for motions, uses about 17 GB of it, or runs slower on the processor when there is less.
 - An AMD or Intel card, or no big graphics card? The free engines do not run on those. Tripo makes models and bones in the cloud, for a fee, and everything else in the studio works.
+- **A Mac (beta).** The studio itself runs on macOS: your own model files, Mixamo animations, creature motions, the motion check, effect sheets from the presets and exports. The free engines do not run on a Mac, because they need a Windows PC with an NVIDIA card, so the studio does not offer them there and downloads nothing. Tripo, for a fee, makes models and bones. The Mac version is new and has had little testing: please [open an issue](https://github.com/lurkar/just-add-z/issues) if something breaks.
 
 ## Install
 
@@ -145,10 +146,10 @@ NVIDIA Kimodo reads your words with Meta's Llama 3, and Meta gives access person
 `/3d setup` asks the questions again. The studio's toolbox also shows a "Download and set up" button wherever an engine is missing, or ask Claude.
 
 **The studio did not open. What now?**
-Check that Python 3 runs as `python` or `py -3` in a terminal and that Chrome or Edge is installed, then type `/3d` again. Or ask Claude: "why did Just Add Z not start?"
+Check that Python 3 runs as `python` or `py -3` in a terminal (`python3` on a Mac) and that Chrome or Edge is installed, then type `/3d` again. Or ask Claude: "why did Just Add Z not start?"
 
 **Does it work on a Mac or on Linux?**
-Not yet. It is made for Windows 10 and 11.
+On a Mac: yes, as a beta, and without the free engines. The studio opens your own model files, fits Mixamo animations, makes creature motions and effect sheets from the presets, checks motions and exports. The free engines need a Windows PC with an NVIDIA graphics card, so on a Mac the studio does not offer them and downloads nothing; Tripo, for a fee, can make models and bones there. It needs Python 3 (`python3`) and Chrome or Edge. The Mac version is new and has had little testing, so please [say what breaks](https://github.com/lurkar/just-add-z/issues). Linux has not been tested.
 
 **How do I update or remove it?**
 `claude plugin update just-add-z` updates it and `claude plugin uninstall just-add-z` removes it. Removing the plugin leaves the engines folder (`C:\3DStudio`) in place: delete it yourself to get the disk space back.

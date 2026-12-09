@@ -1,0 +1,60 @@
+# Runs the studio on one of GitHub's Macs: starts it the way the Claude mod does, opens it in Chrome,
+# and drives it with the commands Claude sends (studio/tests/smoke.py). The results are written on the
+# run's page as notes; the screenshot and the server's log are kept as a download for two weeks.
+name: Mac test
+
+on:
+  push:
+    branches: [mac-beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    name: The studio on a Mac
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: What this Mac has
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string
+          echo "python3 on the PATH: $(command -v python3) $(python3 --version 2>&1)"
+          echo "the Mac's own: $(/usr/bin/python3 --version 2>&1)"
+          ls -d "/Applications/Google Chrome.app" "/Applications/Microsoft Edge.app" 2>/dev/null || true
+      - name: Smoke test, with the Python a Mac comes with
+        run: |
+          PY=/usr/bin/python3
+          "$PY" --version >/dev/null 2>&1 || PY=python3
+          "$PY" studio/tests/smoke.py --out "$RUNNER_TEMP/smoke" --window auto --reveal
+      - name: Keep the screenshot and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-smoke-test
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/smoke/*.png
+            ${{ runner.temp }}/smoke/*.json
+            ${{ runner.temp }}/smoke/*.log
+
+  mod:
+    name: The mod's own checks on a Mac
+    runs-on: macos-latest
+    timeout-minutes: 15
+    # Claude Code's checks of the mod's hooks. They tell more than they guard: a failure here does not fail the run.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Claude Code
+        run: python3 .github/scripts/note.py "Install Claude Code" npm install -g @anthropic-ai/claude-code
+      - name: Validate the mod
+        if: always()
+        run: python3 .github/scripts/note.py "claude plugin validate" claude plugin validate .
+      - name: Run the mod's tests
+        if: always()
+        run: python3 .github/scripts/note.py "claude plugin test" claude plugin test .

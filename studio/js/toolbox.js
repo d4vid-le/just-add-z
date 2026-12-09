@@ -159,6 +159,8 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
   const prices = () => (state && state.engines && state.engines.tripo && state.engines.tripo.prices) || { generate: 0.3, rig: 0.25, animation: 0.1 };
   const autoCost = () => estimate(prices(), 1, normalizeSteps({ model: true, rig: true }), { model: state.engine, rig: state.rigEngine });
   const localInfo = () => (state && state.engines && state.engines.local) || null;
+  // On a Mac or Linux the free engines cannot run: their choices say where they do.
+  const here = list => (localInfo() && localInfo().can_install === false ? list.map(([k, label]) => [k, label.replace('this PC, free', 'Windows with NVIDIA only')]) : list);
   const isLocal = key => { const l = localInfo(); return !!(l && l[key] && l[key].installed); };
   async function saveTripoKey(input, forget) {
     const key = input ? String(input.value || '').trim() : '';
@@ -270,7 +272,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
     }
     out += sec('Make a model from pictures',
       seg([['one', 'One picture'], ['four', 'Four views']], s.source, v => `data-a="source" data-v="${v}"`) + slots + picMaker() +
-      `<label class="l">Engine</label>${select('engine', ENGINES, s.engine)}` + make);
+      `<label class="l">Engine</label>${select('engine', here(ENGINES), s.engine)}` + make);
     out += sec('Open a file',
       `<div class="btns"><button class="btn" data-a="open-file">Open .glb .fbx .obj…</button></div>
        <div class="note">Or drop it anywhere on the 3D view.</div>`);
@@ -307,6 +309,10 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
         return `<div class="note" style="margin-top:10px">Setting up ${esc((x.parts || []).map(k => (l.parts[k] || { title: k }).title).join(', '))} · ${(x.done / 1e9).toFixed(1)} of ${(x.total / 1e9).toFixed(1)} GB</div>
           <div class="bar"><i class="fill" style="width:${pct}%"></i></div>`;
       }).join('') + '<div class="note">You can keep working while it downloads.</div>';
+    }
+    // On a Mac or Linux the engines cannot be installed (the server says so): the reason, and no download button.
+    if (l.can_install === false) {
+      return `<div class="note care" style="margin-top:0">${icon('alert', 12)}${esc(l.gpu_note || 'The free engines only run on a Windows PC with an NVIDIA graphics card.')}${['3d', 'rig'].includes(part) ? ' Tripo (cloud, paid) works on any computer.' : ''}</div>`;
     }
     const p = l.parts[part];
     const comfy = l.comfy && !l.comfy.installed && !['rig', 'motion'].includes(part);
@@ -352,7 +358,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
     if (s.images[want]) return '';
     if (!isLocal('pictures')) {
       const l = localInfo();
-      if (!l || !l.parts || !l.parts.pictures) return '';
+      if (!l || !l.parts || !l.parts.pictures || l.can_install === false) return '';
       return `<div class="note" style="margin-top:8px">No picture? The free picture maker draws one from words on this PC (${l.parts.pictures.gb} GB download). <button class="linkish" data-a="engine-setup" data-v="pictures">Set it up</button></div>`;
     }
     return `<label class="l">No picture? Describe one</label>
@@ -429,7 +435,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
       how = setupBox('rig');
     }
     out += sec(m.bones ? 'Rig again' : 'Auto-rig',
-      `<label class="l" style="margin-top:0">Engine</label>${select('rigEngine', RIGGERS, s.rigEngine)}${how}${m.bones && s.rigEngine !== 'mixamo' ? '<div class="note">This model already has bones.</div>' : ''}`);
+      `<label class="l" style="margin-top:0">Engine</label>${select('rigEngine', here(RIGGERS), s.rigEngine)}${how}${m.bones && s.rigEngine !== 'mixamo' ? '<div class="note">This model already has bones.</div>' : ''}`);
     return out;
   }
 
@@ -571,7 +577,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
            <div class="btns"><button class="btn" data-a="copy-off">Stop copying</button></div>
            <div class="note">Every export and every finished pipeline model also lands there. The copy in the studio's exports folder stays.</div>`
         : `<div class="note" style="margin-top:0">Off. Paste a folder, for example your game's models folder, and finished exports are copied there too.</div>
-           <input type="text" id="tbCopyTo" placeholder="C:\\MyGame\\models" spellcheck="false">
+           <input type="text" id="tbCopyTo" placeholder="${/Mac/.test(navigator.userAgent) ? '/Users/you/MyGame/models' : 'C:\\MyGame\\models'}" spellcheck="false">
            <div class="btns"><button class="btn" data-a="copy-to">Use this folder</button></div>`);
     out += sec('Pictures and video',
       `<div class="btns"><button class="btn" data-a="shot">Screenshot</button></div>

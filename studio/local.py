@@ -29,6 +29,11 @@ WORKFLOWS = os.path.join(HERE, "workflows")
 COMFY = os.environ.get("STUDIO_COMFY_URL", "http://127.0.0.1:8188").rstrip("/")
 COMFY_DIR = "ComfyUI_windows_portable"
 WIN = os.name == "nt"
+MAC = sys.platform == "darwin"
+SYSTEM = "windows" if WIN else "mac" if MAC else "linux"
+# The free engines are Windows builds for NVIDIA cards (ComfyUI's portable build among them): on a Mac
+# or Linux they are not offered, and nothing is downloaded. The rest of the studio runs there.
+CAN_INSTALL = WIN
 
 COMMON_3D = ["vae/trellis_2_shape_vae_bf16.safetensors", "vae/trellis_2_texture_vae_bf16.safetensors",
              "clip_vision/dino_v3_L_naf_fp32.safetensors", "geometry_estimation/moge_2_vitl_normal_fp16.safetensors",
@@ -159,6 +164,8 @@ def setup_running():
 
 def start_setup(parts):
     """Starts setup_engines.py in the background (the person has seen the sizes and licences and said yes)."""
+    if not CAN_INSTALL:
+        raise ValueError(gpu_note() + " Nothing was downloaded.")
     parts = [p for p in dict.fromkeys(str(x).lower().strip() for x in parts or []) if p in SETUP_PARTS]
     if not parts:
         raise ValueError("Choose what to set up: " + ", ".join(SETUP_PARTS))
@@ -180,6 +187,9 @@ def gpu():
     """The NVIDIA graphics card as nvidia-smi names it, {"name", "mb"} (the largest when there are several), or None
     when none is found. Asked once: the answer does not change while the studio runs."""
     if "v" not in _card:
+        if not CAN_INSTALL:
+            _card["v"] = None  # a card here could not run the engines' Windows builds
+            return None
         try:
             r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], capture_output=True,
                                text=True, timeout=8, creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0)
@@ -205,10 +215,23 @@ def pick_card(names):
     return None
 
 
+def mac_chip():
+    """The Mac's chip as macOS names it ("Apple M2"); "" on an Intel Mac, or when macOS does not say."""
+    try:
+        r = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, timeout=5)
+        name = r.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        name = ""
+    return name if name.startswith("Apple") else ""
+
+
 def other_card():
     """When no NVIDIA card answers: the graphics card Windows names, {"name", "kind"} with kind "amd", "intel" or
     "driver" (an NVIDIA card whose driver does not answer). None when an NVIDIA card answers or nothing tells.
+    On a Mac or Linux, where the engines cannot be installed: kind "mac" (name: its chip, or "") or "linux".
     Asked once."""
+    if "o" not in _card and not CAN_INSTALL:
+        _card["o"] = {"name": mac_chip() if MAC else "", "kind": "mac" if MAC else "linux"}
     if "o" not in _card:
         names = []
         if gpu() is None and WIN:
@@ -227,6 +250,12 @@ def gpu_note():
     if gpu():
         return None
     card = other_card()
+    if card and card["kind"] == "mac":
+        mac = f"This is a Mac ({card['name']})" if card["name"] else "This is a Mac"
+        return mac + ". The free engines only run on a Windows PC with an NVIDIA graphics card, so they will not run on it."
+    if card and card["kind"] == "linux":
+        return ("This computer runs Linux. The free engines are only set up for a Windows PC with an NVIDIA graphics "
+                "card, so they will not run on it.")
     if card and card["kind"] == "driver":
         return (f"Windows shows an NVIDIA graphics card in this PC ({card['name']}), but its driver does not answer. "
                 "The free engines need that driver: install it from nvidia.com/drivers and restart the PC.")
@@ -247,6 +276,8 @@ def status():
         "gpu": gpu(),
         "other_card": other_card(),
         "gpu_note": gpu_note(),
+        "system": SYSTEM,
+        "can_install": CAN_INSTALL,
     }
 
 
