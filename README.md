@@ -153,6 +153,26 @@ Not yet. It is made for Windows 10 and 11.
 **How do I update or remove it?**
 `claude plugin update just-add-z` updates it and `claude plugin uninstall just-add-z` removes it. Removing the plugin leaves the engines folder (`C:\3DStudio`) in place: delete it yourself to get the disk space back.
 
+## Questions from users
+
+Asked in the comments when the plugin was announced.
+
+**Why is it not in Claude's plugin store?**
+It is not listed there. Just Add Z runs code of its own on your PC (the part that starts the studio and gives Claude its `studio` tool), and the plugin directory has rules of its own for plugins that bring such code. Install it straight from this repository instead:
+
+```
+/plugin install just-add-z --marketplace lurkar/just-add-z
+```
+
+**Why Llama 3? Can another model read the words?**
+No. NVIDIA trained Kimodo with Llama 3 reading the words, so Kimodo only understands what Llama 3 makes of a sentence, and it cannot be replaced. Without Llama 3, skip motions from words: Mixamo animations and motion-capture `.bvh` files need none of it.
+
+**How do creature motions work?**
+Walk, idle, bite and spit are made in code from the model's own bones. The studio finds the legs by their shape, whatever the bones are called. So a creature needs bones first: SkinTokens (free) or a Tripo rig (paid) gives them.
+
+**What picture makes a good model? Does it need a T-pose?**
+A T-pose is not needed. Show one character standing, facing the front, with the arms a bit away from the body. Front, side and back views of the same figure give the best model.
+
 ## Where things are kept
 
 - **Engines:** `C:\3DStudio`. Set the `STUDIO_ENGINES_DIR` environment variable to use another folder.
