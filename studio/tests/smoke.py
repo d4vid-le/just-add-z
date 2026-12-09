@@ -180,7 +180,10 @@ def main():
                         info["server_log"] = [line.strip()[:110] for line in f.readlines()[-10:]]
                 except OSError as e:
                     info["server_log"] = [str(e)]
-            check("the studio opens in Safari and connects", windows > 0, f"{windows} window(s), asked {attempt} time(s)")
+            why = call(port, "GET", "/api/health")[1].get("page_error") if not windows else None
+            info["page_error"] = why
+            check("the studio opens in Safari and connects", windows > 0,
+                  f"{windows} window(s), asked {attempt} time(s)" + (f"; the page said: {why}" if why else ""))
         elif args.window != "headless":
             for _ in range(2):
                 windows = call(port, "GET", "/api/wait-window?timeout=25", timeout=40)[1].get("windows", 0)
@@ -299,7 +302,7 @@ def main():
                  json.dumps({k: info.get(k) for k in ("system", "window", "safari_tries") if info.get(k) is not None}))
         print(f"{len(checks)} of {len(checks)} checks passed. Result: {os.path.join(out, 'result.json')}", flush=True)
         return 0
-    annotate("notice", "Smoke test: where it ran", json.dumps({k: info.get(k) for k in ("python", "system", "machine", "browser", "window", "real_window", "safari_tries", "browser_processes", "server_log") if info.get(k) is not None}))
+    annotate("notice", "Smoke test: where it ran", json.dumps({k: info.get(k) for k in ("python", "system", "machine", "browser", "window", "real_window", "safari_tries", "page_error", "browser_processes", "server_log") if info.get(k) is not None}))
     for i in range(0, len(lines), 6):
         annotate("notice", f"Smoke test: checks {i + 1}-{min(i + 6, len(lines))}", "\n".join(x[:280] for x in lines[i:i + 6]))
     if info.get("screenshot"):

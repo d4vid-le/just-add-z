@@ -75,6 +75,7 @@ LOST = ("The Just Add Z window was closed or reloaded while this command ran, so
         "What it was making (a motion, a model) may still have been finished and saved: "
         "look with get_state before you run the command again.")
 latest_state = {"state": None, "at": 0, "client": None}
+page_error = {"text": "", "at": 0.0}  # the last thing a page said went wrong as it started
 previews = {}     # id -> svg, newest last: the model as a small vector picture, for the pane in the Claude app
 PREVIEW_MAX = 131072  # the longest Svg a mod's pane draws
 PREVIEW_KEEP = 6  # one per open window and then some; each names its own in its state
@@ -358,7 +359,10 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 live = live_clients(now)
                 own = windows_of(live)
-            return self.send_json(200, {"ok": True, "version": VERSION, "windows": own, "panes": len(live) - own, "root": ROOT, "data": DATA})
+            h = {"ok": True, "version": VERSION, "windows": own, "panes": len(live) - own, "root": ROOT, "data": DATA}
+            if not own and page_error["text"] and now - page_error["at"] < 600:
+                h["page_error"] = page_error["text"]  # why no window is connected: the page could not start
+            return self.send_json(200, h)
         if path == "/api/wait-window":
             # Answers as soon as a 3D window is connected, or when the time is up (25 s at most).
             try:
@@ -451,6 +455,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("X-Studio") != "1":
             return self.send_json(403, {"error": "missing X-Studio header"})
         try:
+            if path == "/api/page-error":
+                said = self.read_json()
+                text = "".join(c for c in str((said if isinstance(said, dict) else {}).get("message") or "")[:400] if c.isprintable())
+                if text:
+                    page_error["text"], page_error["at"] = text, time.time()
+                    if sys.stderr:
+                        sys.stderr.write("%s page error: %s" % (time.strftime("%H:%M:%S"), text) + chr(10))
+                        sys.stderr.flush()
+                return self.send_json(200, {"ok": True})
             if path == "/api/command":
                 return self.run_command()
             if path == "/api/command-result":

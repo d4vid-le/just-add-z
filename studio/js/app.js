@@ -181,7 +181,13 @@ function studioMain() {
     winId = (crypto.randomUUID && crypto.randomUUID()) || String(Math.random()).slice(2);
     try { sessionStorage.setItem('studio.win', winId); } catch { /* ignore */ }
   }
-  const viewer = new Viewer($('vp'), store.get('view', {}));
+  let viewer;
+  try { viewer = new Viewer($('vp'), store.get('view', {})); }
+  catch (e) {
+    // No 3D in this browser (WebGL is off or missing): say so, in place of an empty stage that waits forever.
+    $('load').textContent = 'The 3D view could not start in this browser (' + ((e && e.message) || e) + '). Try Chrome or Edge, or turn on WebGL.';
+    throw e;
+  }
   const ui = Object.assign({ tab: 'model', source: 'one', engine: 'pixal3d', quality: 'standard', rigEngine: 'skintokens', format: 'glb', anims: true, transparent: false, seconds: 6, keep: 0.5 }, store.get('ui', {}));
   if (!ENGINE_NAMES[ui.engine]) ui.engine = 'pixal3d'; // older versions offered TRELLIS 2 and Hunyuan3D here
   if (!RIG_NAMES[ui.rigEngine]) ui.rigEngine = 'skintokens'; // and UniRig

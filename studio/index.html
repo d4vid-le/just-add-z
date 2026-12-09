@@ -6,6 +6,21 @@
 <title>Just Add Z</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%23d97757%27/%3E%3Cpath d=%27M12 5l6 3.4v7.2L12 19l-6-3.4V8.4z%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.8%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/studio.css">
+<script>
+// When the page cannot start (no 3D in this browser, a script that fails), tell the server why:
+// its log and its health answer then say what happened, in place of a window that never connects.
+(function () {
+  var sent = 0;
+  function tell(text) {
+    if (sent++ > 4) return;
+    try {
+      fetch('/api/page-error', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Studio': '1' }, body: JSON.stringify({ message: String(text).slice(0, 400) }) }).catch(function () {});
+    } catch (e) { /* no fetch: nothing to tell with */ }
+  }
+  window.addEventListener('error', function (e) { tell((e.message || 'error') + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : '')); });
+  window.addEventListener('unhandledrejection', function (e) { tell((e.reason && (e.reason.message || e.reason)) || 'a step of the page failed'); });
+})();
+</script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
