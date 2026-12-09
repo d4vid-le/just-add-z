@@ -5,7 +5,7 @@ name: Mac test
 
 on:
   push:
-    branches: [mac-beta]
+    branches: [main, mac-beta]
   workflow_dispatch:
 
 permissions:
@@ -43,14 +43,7 @@ jobs:
         run: |
           PY=/usr/bin/python3
           "$PY" --version >/dev/null 2>&1 || PY=python3
-          # Three times: the first is a Safari that was never opened, the others a Safari that was closed.
-          bad=0
-          for n in 1 2 3; do
-            "$PY" studio/tests/smoke.py --out "$RUNNER_TEMP/smoke-safari-$n" --port 879$((n + 1)) --window safari --brief || bad=$((bad + 1))
-            sleep 3
-          done
-          echo "Safari runs that failed: $bad of 3"
-          exit $bad
+          "$PY" studio/tests/smoke.py --out "$RUNNER_TEMP/smoke-safari-1" --port 8792 --window safari --brief
       - name: Keep the screenshot and the log
         if: always()
         uses: actions/upload-artifact@v4

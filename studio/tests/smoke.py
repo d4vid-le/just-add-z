@@ -265,6 +265,15 @@ def main():
             head = open(exp["path"], "rb").read(4) if ok else b""
             check("a GLB export is saved", ok and head == b"glTF" and exp.get("size", 0) > 10000, f"{exp.get('name')}, {exp.get('size')} bytes")
 
+        # The mesh view: the model's numbers, and one picture of its wireframe and UV layout.
+        ins = try_command("the mesh picture is drawn", port, "inspect", {}, timeout=180)
+        if ins:
+            pic = ins.get("picture") or ""
+            look = png_look(pic) if os.path.isfile(pic) else None
+            check("the mesh picture is drawn", bool(look) and look[3] > 50,
+                  (f"{os.path.basename(pic)}, {look[0]}x{look[1]}, {look[3]} colours" if look else f"no picture: {pic}")
+                  + "; numbers: " + json.dumps(ins.get("numbers") or {})[:170])
+
         # An effect sheet from a preset: the page draws it, reads its pixels back and saves the picture.
         fx = try_command("an effect is made from a preset", port, "fx_make", {"preset": "fire-puff", "new": True}, timeout=120)
         if fx:

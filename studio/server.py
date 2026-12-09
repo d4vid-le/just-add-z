@@ -46,7 +46,7 @@ DATA = os.path.abspath(os.environ.get("STUDIO_DATA") or ROOT)
 
 import engines  # noqa: E402  (after STUDIO_DATA is set)
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 EXPORTS = os.path.join(DATA, "exports")
 INBOX = os.path.join(DATA, "inbox")
 CACHE = os.path.join(DATA, "cache")
