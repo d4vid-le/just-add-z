@@ -34,8 +34,8 @@ function world(
   on('fs.read', () => ({ value: opts.ticket }))
   on('fs.list', (_: unknown, e: { path: string }) => {
     const path = e.path.split('\\').join('/')
-    if (path === 'C:/game') return { value: [{ name: 'art', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }, { name: 'node_modules', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }] }
-    if (path === 'C:/game/art')
+    if (path.endsWith('C:/game')) return { value: [{ name: 'art', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }, { name: 'node_modules', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }] }
+    if (path.endsWith('C:/game/art'))
       return {
         value: [
           { name: 'knight.png', kind: 'file', size: 90000, mtimeMs: 1000, isLink: false },
@@ -43,7 +43,7 @@ function world(
           { name: 'tiny.png', kind: 'file', size: 300, mtimeMs: LATER, isLink: false },
         ],
       }
-    if (path === 'C:/game/node_modules') throw new Error('should not be walked')
+    if (path.endsWith('C:/game/node_modules')) throw new Error('should not be walked')
     return { value: [] }
   })
   on('http.fetch', (_: unknown, e: { url: string }) => {
@@ -168,7 +168,7 @@ test("the note in Claude's prompt names the motion check and the skill's file", 
   on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: 'C:/mods/just-add-z' } }))
   on('prompt.compose', () => ({ sections: [] }))
   // The path arrives with this computer's own separators: read it with either.
-  on('fs.exists', (_, e) => ({ value: e.path.replace(/[^A-Za-z0-9.:-]+/g, '/') === 'C:/mods/just-add-z/skills/check-work/SKILL.md' }))
+  on('fs.exists', (_, e) => ({ value: e.path.replace(/[^A-Za-z0-9.:-]+/g, '/').endsWith('C:/mods/just-add-z/skills/check-work/SKILL.md') }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const composed = await $.prompt.compose({ model: 'm', promptModel: 'm', surfaces: ['desktop'], tools: [], outputStyle: null, traits: [] })
   const note = composed.sections.find(s => s.id === 'just-add-z:guide')
@@ -300,6 +300,80 @@ test('/3d opens a closed window by waiting on the server, not on a timer', async
   expect(seen.slept).toBe(0)
 })
 
+// A studio that is not running is started with Python: python3 on a Mac or Linux, python (then the py
+// launcher) on Windows. With no Python, the answer says how to get one on that system.
+function closedStudio(
+  on: Parameters<Parameters<typeof test>[1]>[1],
+  opts: { platform: string; run: (argv: readonly string[]) => { exitCode: number; stdout: string; stderr: string } },
+): { argvs: string[][] } {
+  const seen = { argvs: [] as string[][], isUp: false }
+  const json = (o: unknown) => ({ value: { status: 200, ok: true, headers: {}, text: JSON.stringify(o) } })
+  on('command.register', () => ({ value: { command: '3d' } }))
+  on('tool.register', () => ({ value: { tool: 'mcp__just-add-z__studio' } }))
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('session.info', () => ({ value: { platform: opts.platform } }) as never)
+  on('store.get', () => ({ value: 'done' }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/mods/just-add-z', CLAUDE_PLUGIN_DATA: '/data/just-add-z' } }))
+  on('fs.exists', () => ({ value: true }))
+  on('process.run', (_: unknown, e: { argv: readonly string[] }) => {
+    seen.argvs.push([...e.argv])
+    const r = opts.run(e.argv)
+    if (r.exitCode === 0) seen.isUp = true
+    return { value: r } as never
+  })
+  on('http.fetch', (_: unknown, e: { url: string }) => {
+    if (!seen.isUp) return { value: { status: 503, ok: false, headers: {}, text: '' } }
+    if (e.url.includes('/api/wait-window')) return json({ ok: true, windows: 1 })
+    if (e.url.endsWith('/api/health')) return json({ ok: true, windows: 0 })
+    return json({ state: {} })
+  })
+  return seen
+}
+
+test('on a Mac /3d starts the studio with python3', async ($, on) => {
+  const seen = closedStudio(on, { platform: 'macos', run: () => ({ exitCode: 0, stdout: 'Just Add Z started', stderr: '' }) })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ran = await $.command.run({ command: '3d', args: '' } as never)
+  expect(seen.argvs.length).toBe(1)
+  expect(seen.argvs[0]?.[0]).toBe('python3')
+  expect(seen.argvs[0]).toContain('--detach')
+  expect(seen.argvs[0]).toContain('/data/just-add-z')
+  expect(String(ran.text ?? '')).toContain('Just Add Z is open')
+})
+
+test('on Windows /3d still starts the studio with python', async ($, on) => {
+  const seen = closedStudio(on, { platform: 'windows', run: () => ({ exitCode: 0, stdout: 'Just Add Z started', stderr: '' }) })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: '3d', args: '' } as never)
+  expect(seen.argvs.map(a => a[0])).toEqual(['python'])
+})
+
+test('a Mac without Python is told how to get it there', async ($, on) => {
+  const seen = closedStudio(on, {
+    platform: 'macos',
+    run: argv => {
+      if (argv[0] === 'python3') return { exitCode: 1, stdout: '', stderr: 'xcode-select: note: No developer tools were found, requesting install.' }
+      throw new Error('spawn python ENOENT')
+    },
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ran = await $.command.run({ command: '3d', args: '' } as never)
+  expect(seen.argvs.map(a => a[0])).toEqual(['python3', 'python'])
+  const text = String(ran.text ?? '')
+  expect(text).toContain('Python could not start Just Add Z')
+  expect(text).toContain('xcode-select --install')
+  expect(text).toContain('No developer tools were found') // what python3 itself said, not the missing python
+  expect(text).not.toContain('python.exe')
+})
+
+test('a Windows PC without Python is told about the PATH tick box', async ($, on) => {
+  closedStudio(on, { platform: 'windows', run: () => ({ exitCode: 9009, stdout: '', stderr: 'Python was not found; run without arguments to install from the Microsoft Store' }) })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ran = await $.command.run({ command: '3d', args: '' } as never)
+  expect(String(ran.text ?? '')).toContain('"Add python.exe to PATH"')
+})
+
 // The studio already open: /3d brings its window to the front, or, when the studio is only in a
 // browser tab (the server finds no window of its own), opens one.
 for (const shown of [1, 0]) {
@@ -356,7 +430,7 @@ function newcomer(
   // Tripo's connector is connected when the session has its tools.
   on('tool.list', () => ({ value: opts.connector ? [{ name: 'mcp__tripo__tripo_text_to_model', description: 'A model from words.', mcp: true }] : [] }))
   on('process.hookEnv', () => ({ value: { USERPROFILE: 'C:/Users/t' } }))
-  on('fs.exists', (_: unknown, e: { path: string }) => ({ value: e.path.split('\\').join('/') === 'C:/Users/t/.codex' }))
+  on('fs.exists', (_: unknown, e: { path: string }) => ({ value: e.path.split('\\').join('/').endsWith('C:/Users/t/.codex') }))
   on('store.get', (_: unknown, e: { key: string }) => ({ value: e.key === 'setup' ? (seen.stored.setup ?? opts.setup ?? null) : (seen.stored[e.key] ?? null) }))
   on('store.set', (_: unknown, e: { key: string; value: unknown }) => {
     seen.stored[e.key] = e.value
