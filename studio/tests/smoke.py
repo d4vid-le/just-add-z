@@ -47,6 +47,15 @@ def call(port, method, path, body=None, timeout=60):
             return e.code, {}
 
 
+def try_command(name, port, cmd, args=None, timeout=180):
+    """A command whose failure is a failed check and not the end of the run: its result, or None."""
+    try:
+        return command(port, cmd, args, timeout)
+    except RuntimeError as e:
+        check(name, False, str(e)[:300])
+        return None
+
+
 def command(port, cmd, args=None, timeout=180):
     """A command for the 3D window, as the mod's studio tool sends it; its result, or an error."""
     status, j = call(port, "POST", "/api/command", {"cmd": cmd, "args": args or {}, "timeout": timeout}, timeout + 20)
@@ -232,15 +241,17 @@ def main():
             pictures = [c.get("picture") for c in mc.get("clips") or [] if c.get("picture")]
             info["motion_check"] = {"summary": mc.get("summary"), "verdicts": {c.get("clip"): c.get("verdict") for c in mc.get("clips") or []}}
             check("the motion check runs", bool(mc.get("summary")), f"{mc.get('summary')} {info['motion_check']['verdicts']}")
-            check("the motion check draws its picture", bool(pictures) and all(os.path.isfile(p) for p in pictures), f"{len(pictures)} picture(s)")
+            check("the motion check draws its picture", bool(pictures) and all(os.path.isfile(p) for p in pictures),
+                  f"{len(pictures)} picture(s)" + (f"; the studio said: {mc.get('no_pictures')}" if mc.get("no_pictures") else ""))
             for i, p in enumerate(pictures[:2]):
                 if os.path.isfile(p):
                     shutil.copyfile(p, os.path.join(out, f"motion-check-{i + 1}.png"))
         else:
             check("the starter robot has animations", False, "no clips")
-        shot = command(port, "screenshot")
-        ok = bool(shot.get("path")) and os.path.isfile(shot["path"])
-        check("a screenshot is saved", ok, f"{shot.get('name')}, {shot.get('size')} bytes")
+        shot = try_command("a screenshot is saved", port, "screenshot")
+        ok = bool(shot) and bool(shot.get("path")) and os.path.isfile(shot["path"]) and os.path.getsize(shot["path"]) > 0
+        if shot:
+            check("a screenshot is saved", ok, f"{shot.get('name')}, {shot.get('size')} bytes")
         if ok:
             shutil.copyfile(shot["path"], os.path.join(out, "screenshot.png"))
             w, hgt, share, colours, art = png_look(shot["path"])
@@ -256,11 +267,12 @@ def main():
         # An effect sheet from a preset: the page draws it, reads its pixels back and saves the picture.
         fx = command(port, "fx_make", {"preset": "fire-puff", "new": True}, timeout=120)
         check("an effect is made from a preset", bool(fx.get("frames")), f"{fx.get('name')}: {fx.get('grid')}, {fx.get('frames')} frames")
-        sheet = command(port, "fx_save", {"name": "smoke-test-puff"}, timeout=120)
-        ok = bool(sheet.get("png")) and os.path.isfile(sheet["png"])
-        look = png_look(sheet["png"]) if ok else None
-        check("the effect sheet is saved as a picture", ok and sheet.get("size", 0) > 2000 and bool(look) and look[3] > 20,
-              f"{sheet.get('name')}, {sheet.get('size')} bytes, {sheet.get('grid')}" + (f", {look[3]} colours" if look else ""))
+        sheet = try_command("the effect sheet is saved as a picture", port, "fx_save", {"name": "smoke-test-puff"}, timeout=120)
+        if sheet:
+            ok = bool(sheet.get("png")) and os.path.isfile(sheet["png"]) and sheet.get("size", 0) > 2000
+            look = png_look(sheet["png"]) if ok else None
+            check("the effect sheet is saved as a picture", ok and bool(look) and look[3] > 20,
+                  f"{sheet.get('name')}, {sheet.get('size')} bytes, {sheet.get('grid')}" + (f", {look[3]} colours" if look else ""))
 
         # 5. The free engines: on a Mac or Linux they must be refused, with the reason, and nothing downloaded.
         status, es = call(port, "GET", "/api/engine/status")

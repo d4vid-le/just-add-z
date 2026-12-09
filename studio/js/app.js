@@ -351,6 +351,8 @@ function studioMain() {
   // ---------- files ----------
   // quiet: an in-between file (exports\work), not shown in the list of saved files.
   async function saveBlob(blob, name, dir, quiet = false, replace = false) {
+    // A browser that cannot read its own drawing back hands over an empty file: say so, and save nothing.
+    if (!blob || !blob.size) throw new Error(`This browser gave back an empty file for "${name}", so nothing was saved. Open the studio in Chrome or Edge and try again.`);
     try {
       const r = await fetch('/api/save?name=' + encodeURIComponent(name) + (dir ? '&dir=' + encodeURIComponent(dir) : '') + (replace ? '&replace=1' : ''), { method: 'POST', headers: { 'X-Studio': '1' }, body: blob });
       const j = await r.json();
@@ -712,10 +714,14 @@ function studioMain() {
     const only = clips == null || clips === '' ? null : [...new Set([].concat(clips).map(matchClip))];
     const r = await withBusy('Checking the motions…', () => motionCheck(viewer, only, { pictures: pictures !== false && pictures !== 'false' }));
     for (const c of r.clips) {
+      if (c.picture && !c.picture.size) c.picture = null; // an empty picture: see below
       if (!c.picture) continue;
       const saved = await saveBlob(c.picture, `${fileStem(viewer.modelName).slice(0, 40)} ${fileStem(c.clip).slice(0, 50)} check.png`, 'work', true, true);
       c.picture = saved.path;
     }
+    // The numbers stand without the pictures, but whoever reads the answer must know there are none to look at.
+    if (pictures !== false && pictures !== 'false' && r.clips.length && !r.clips.some(c => c.picture))
+      r.no_pictures = 'This browser gave back empty pictures, so this check has numbers only. For the frame pictures, open the studio in Chrome or Edge and run the check again.';
     toast(`Motion check: ${r.summary}`, r.clips.some(c => c.verdict === 'fix') ? { kind: 'err' } : undefined);
     return r;
   }
