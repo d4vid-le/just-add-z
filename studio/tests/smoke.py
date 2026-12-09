@@ -170,6 +170,9 @@ def main():
             else:
                 print("NOTE  the studio's own window did not connect in 50 s; going on with a headless one", flush=True)
                 info["real_window"] = "did not connect in 50 s"
+                if os.name != "nt":
+                    seen = subprocess.run(["pgrep", "-lf", "Chrome|Edge|Chromium"], capture_output=True, text=True).stdout
+                    info["browser_processes"] = [line[:160] for line in seen.splitlines()[:6]]
         if not windows and args.window != "real" and browser:
             profile = os.path.join(out, "browser-profile")
             headless = subprocess.Popen(
@@ -267,7 +270,7 @@ def main():
     with open(os.path.join(out, "result.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
     lines = [("PASS " if p else "FAIL ") + n + (": " + d if d else "") for n, p, d in checks]
-    annotate("notice", "Smoke test: where it ran", json.dumps({k: info.get(k) for k in ("python", "system", "machine", "browser", "window", "real_window")}))
+    annotate("notice", "Smoke test: where it ran", json.dumps({k: info.get(k) for k in ("python", "system", "machine", "browser", "window", "real_window", "browser_processes")}))
     for i in range(0, len(lines), 6):
         annotate("notice", f"Smoke test: checks {i + 1}-{min(i + 6, len(lines))}", "\n".join(x[:280] for x in lines[i:i + 6]))
     if info.get("screenshot"):

@@ -31,6 +31,9 @@ jobs:
           ls -d "/Applications/Google Chrome.app" "/Applications/Microsoft Edge.app" 2>/dev/null || true
       - name: Smoke test, with the Python a Mac comes with
         run: |
+          # As on a Mac where Chrome has been opened before: no first-run dialog in front of the studio's window.
+          mkdir -p "$HOME/Library/Application Support/Google/Chrome"
+          touch "$HOME/Library/Application Support/Google/Chrome/First Run"
           PY=/usr/bin/python3
           "$PY" --version >/dev/null 2>&1 || PY=python3
           "$PY" studio/tests/smoke.py --out "$RUNNER_TEMP/smoke" --window auto --reveal
