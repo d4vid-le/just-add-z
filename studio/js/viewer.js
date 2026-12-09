@@ -80,21 +80,24 @@ function outlineMaterial(res) {
 function backdropTexture() {
   const S = 512, c = document.createElement('canvas');
   c.width = c.height = S;
-  const g = c.getContext('2d');
+  // Kept in ordinary memory: Safari can refuse to hand back the pixels of a canvas it keeps on the graphics card.
+  const g = c.getContext('2d', { willReadFrequently: true });
   const grad = g.createRadialGradient(S / 2, S * 0.46, S * 0.04, S / 2, S / 2, S * 0.78);
   grad.addColorStop(0, '#35332f');
   grad.addColorStop(0.5, '#272624');
   grad.addColorStop(1, '#171615');
   g.fillStyle = grad;
   g.fillRect(0, 0, S, S);
-  const img = g.getImageData(0, 0, S, S), d = img.data;
-  let seed = 7;
-  for (let i = 0; i < d.length; i += 4) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const n = ((seed >>> 24) / 255 - 0.5) * 3;
-    d[i] += n; d[i + 1] += n; d[i + 2] += n;
-  }
-  g.putImageData(img, 0, 0);
+  try {
+    const img = g.getImageData(0, 0, S, S), d = img.data;
+    let seed = 7;
+    for (let i = 0; i < d.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const n = ((seed >>> 24) / 255 - 0.5) * 3;
+      d[i] += n; d[i + 1] += n; d[i + 2] += n;
+    }
+    g.putImageData(img, 0, 0);
+  } catch { /* the pixels cannot be read here: the backdrop goes without its grain, and the studio still opens */ }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;

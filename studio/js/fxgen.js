@@ -684,7 +684,7 @@ export function renderSheet(spec) {
   gl.disable(gl.SCISSOR_TEST);
   const out = document.createElement('canvas');
   out.width = W; out.height = H;
-  out.getContext('2d').drawImage(glCanvas, 0, 0);
+  out.getContext('2d', { willReadFrequently: true }).drawImage(glCanvas, 0, 0); // read back later: kept in ordinary memory
   return {
     canvas: out, cols, rows, frames, cell, loop, seed, fps: spec.fps || 24,
     preset: preset.id, params: Object.fromEntries(preset.params.map(([k], i) => [k, +values[i].toFixed(3)])),
@@ -698,7 +698,7 @@ export function canvasFrom(img) {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth || img.videoWidth || img.width;
   c.height = img.naturalHeight || img.videoHeight || img.height;
-  c.getContext('2d').drawImage(img, 0, 0);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0);
   return c;
 }
 
@@ -864,7 +864,7 @@ export async function videoFrames(url, { count = 16, start = 0, end = null } = {
     await new Promise(res => { v.onseeked = res; v.currentTime = Math.max(0, t); });
     const c = document.createElement('canvas');
     c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext('2d').drawImage(v, 0, 0);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0);
     out.push(c);
   }
   return { frames: out, duration: dur, width: v.videoWidth, height: v.videoHeight };
@@ -903,7 +903,7 @@ export function framesToSheet(list, { frames = 16, cell = 256, black = 0.06, whi
   const { cols, rows } = gridFor(frames);
   const out = document.createElement('canvas');
   out.width = cols * cell; out.height = rows * cell;
-  const ctx = out.getContext('2d');
+  const ctx = out.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, out.width, out.height);
   srcs.forEach((c, i) => ctx.drawImage(c, box[0], box[1], box[2], box[3], (i % cols) * cell, Math.floor(i / cols) * cell, cell, cell));

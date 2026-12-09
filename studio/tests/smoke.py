@@ -253,6 +253,15 @@ def main():
         head = open(exp["path"], "rb").read(4) if ok else b""
         check("a GLB export is saved", ok and head == b"glTF" and exp.get("size", 0) > 10000, f"{exp.get('name')}, {exp.get('size')} bytes")
 
+        # An effect sheet from a preset: the page draws it, reads its pixels back and saves the picture.
+        fx = command(port, "fx_make", {"preset": "fire-puff", "new": True}, timeout=120)
+        check("an effect is made from a preset", bool(fx.get("frames")), f"{fx.get('name')}: {fx.get('grid')}, {fx.get('frames')} frames")
+        sheet = command(port, "fx_save", {"name": "smoke-test-puff"}, timeout=120)
+        ok = bool(sheet.get("png")) and os.path.isfile(sheet["png"])
+        look = png_look(sheet["png"]) if ok else None
+        check("the effect sheet is saved as a picture", ok and sheet.get("size", 0) > 2000 and bool(look) and look[3] > 20,
+              f"{sheet.get('name')}, {sheet.get('size')} bytes, {sheet.get('grid')}" + (f", {look[3]} colours" if look else ""))
+
         # 5. The free engines: on a Mac or Linux they must be refused, with the reason, and nothing downloaded.
         status, es = call(port, "GET", "/api/engine/status")
         local = es.get("local") or {}
