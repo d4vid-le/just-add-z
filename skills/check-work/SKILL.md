@@ -1,6 +1,6 @@
 ---
 name: check-work
-description: Check your own work in Just Add Z before the person sees it. Use this every time you used the studio tool (mcp__just-add-z__studio) to add, make, fit or change an animation (Mixamo, Kimodo, a .bvh or .fbx motion, a walk, idle, attack, wave, any clip), to give a character bones, or to get a character ready to show, export, film, put in a video or use in a game, and you are about to say it is done, show a screenshot, export or record. Use it even when the result looks fine and nobody asked for a check. It catches a hand or wrist sunk into the body, feet that are tilted, floating, under the floor or through each other, a character facing the wrong way, and a motion that is not what the words asked for.
+description: Check your own work in Just Add Z before the person sees it. Use this every time you used the studio tool (mcp__just-add-z__studio) to add, make, fit or change an animation (Mixamo, Kimodo, a .bvh or .fbx motion, a walk, idle, attack, wave, any clip), to give a character bones, or to get a character ready to show, export, film, put in a video or use in a game, and you are about to say it is done, show a screenshot, export or record. Use it even when the result looks fine and nobody asked for a check. It catches a hand or wrist sunk into the body, feet that are tilted, floating, under the floor or through each other, a cape, long coat, skirt or tail that passes through a leg, a character facing the wrong way, and a motion that is not what the words asked for.
 ---
 
 # Check your work in Just Add Z
@@ -42,7 +42,8 @@ Each clip comes back with:
 
 - `verdict`: "fix" or "clean". Clean means clean by the numbers, no more.
 - `problems`: always faults. A hand or wrist inside the body, feet through each other, a
-  foot under the floor, a foot that is not flat, a character that floats.
+  foot under the floor, a foot that is not flat, a character that floats, and skin that
+  hangs below the waist (a cape, a long coat, a skirt, a tail) passing through a leg.
 - `notes`: faults unless the motion asks for them. A foot held off the floor is right for a
   kick and wrong for an idle. Both feet in the air is right for a jump. An end that does not
   meet the start is fine for a salute and wrong for a walk that must loop. For each note,
@@ -58,11 +59,17 @@ label a frame that shows the action. Each column has three views:
 | Row | What to check there |
 | --- | --- |
 | From its front | Hands and arms clear of the hips and legs. Feet apart, not crossed. The pose reads as the action that was asked for. |
-| From its right side | Hands not sunk into the belly, chest or thigh. The body does not lean or bend in a way nobody asked for. |
+| From its right side | Hands not sunk into the belly, chest or thigh. The body does not lean or bend in a way nobody asked for. A cape, coat or tail hangs behind the legs, not through them. |
 | Feet, close up | Soles lie on the orange floor line: not tilted, not above it, not below it. In a walk a foot rolls from heel to toe, so look at the foot that carries the weight. |
 
 Red dots are points of a hand or wrist that are inside the body. Any cluster of red dots is
 a fault, whatever the verdict says.
+
+Blue dots are points of a cape, a long coat, a skirt or a tail that are inside a leg. The
+check finds such skin by itself: skin that hangs lower than the middle of the thigh and
+belongs to the hips or the trunk, not to a leg. The answer's `body.hanging` says how many
+of its points are tested; when it is missing, the character has no such skin, or its coat
+is tied to the thighs and moves with them. A cluster of blue dots is a leg through the cloth.
 
 The numbers and the picture cover different things. The numbers see every frame but only
 what they measure. The picture shows six frames but everything in them: a twisted arm, a
@@ -93,6 +100,7 @@ a rifle that is not there.
 | Hand or wrist inside the body | 1. If the clip came inside the model's own file, the studio never fitted it: load the motion's source file (.bvh or .fbx) onto the character again, so it is fitted. 2. Kimodo: another `seed`, or words that place the arms ("arms held away from the body"). 3. Mixamo: another clip, or more Character Arm-Space on the Mixamo page before the download. |
 | A standing foot not flat | Load the source motion again so it is fitted. Still tilted on every clip: the bones were made on a body that was not standing flat and facing the front. `face` the model to the front and make the bones again. |
 | A foot never flat in a step, feet through each other, a hand that jumps | Another take or another clip. |
+| A cape, coat, skirt or tail through a leg | The studio has no cloth that swings: this skin is stiff and follows the hips or the chest, so a leg that swings back or lifts goes through it. 1. A motion that keeps the legs under the body: shorter steps, a slower walk, an idle (Kimodo: say "small slow steps", or another `seed`; Mixamo: another clip). The frames in `look_at` show which leg and when. 2. If the person has the model from before it had bones, make the bones again with the other engine (`set_engine {rig}`, then `rig`): one engine may tie a coat's skirt to the thighs, so it moves with the legs, where another left it on the hips. Tripo's bones cost money: ask first. 3. Still there: stop and tell the person. A cape or long coat that hangs free needs cloth physics in the game engine, or a model with a shorter coat. Say which motions are clean and which are not, and let them choose. |
 | A foot under the floor, or the character floats | Load the source motion again. Check that the model was not moved off the floor (`transform`). |
 | Not facing the front | `face` if the model itself is turned (every clip has the note). If one motion starts turned: another seed, with "facing forward" in the words. |
 | Must loop, and does not | A clip made to loop (most Mixamo walks and idles), or another take. |
@@ -127,8 +135,13 @@ the rest is fine.
   passes through another or through the body.
 - **Zeros everywhere for a motion that moves**: the check did not measure it. Run it again,
   and if the zeros stay, look yourself as for a creature and say that the check failed.
-- **A weapon, a cape, long hair, a tail**: the check knows hands, wrists and feet. Anything
-  else through the body shows only in the picture.
+- **A weapon, long hair, a cape against the arms or the back**: the check knows hands,
+  wrists and feet, and skin that hangs below the waist against the legs. Anything else
+  through the body shows only in the picture: a weapon through a leg, hair through a
+  shoulder, an arm through a cape.
+- **A coat or skirt that is tied to the thighs**: it moves with the legs, so the check has
+  nothing to test and `body.hanging` is missing. Look at the picture from the front: the
+  cloth can stretch between the legs when they step apart.
 
 Each `screenshot` is a new file in the person's exports folder. The check pictures go to a
 `work` folder inside it and replace each other, so prefer them, and take screenshots only
