@@ -3,7 +3,7 @@
 it with the commands Claude sends: the starter robot, an animation, the motion check, a screenshot, an
 export. Run it by hand, or let the GitHub workflow run it on a Mac.
 
-    python3 studio/tests/smoke.py --out <folder> [--port 8791] [--window auto|real|headless|safari] [--reveal]
+    python3 studio/tests/smoke.py --out <folder> [--port 8791] [--window auto|real|headless|safari] [--reveal] [--brief]
 
 --window real opens the studio's own window, as /3d does; headless shows nothing on screen; auto tries
 the real window first; safari (a Mac only) opens the page in Safari, as on a Mac without Chrome or Edge.
@@ -131,6 +131,7 @@ def main():
     ap.add_argument("--port", type=int, default=8791)
     ap.add_argument("--window", choices=("auto", "real", "headless", "safari"), default="auto")
     ap.add_argument("--reveal", action="store_true", help="also show the export in the file manager (opens a window)")
+    ap.add_argument("--brief", action="store_true", help="on a workflow run's page: one line when every check passed")
     args = ap.parse_args()
     out = os.path.abspath(args.out)
     data = os.path.join(out, "data")
@@ -162,14 +163,24 @@ def main():
         windows = 0
         if args.window == "safari":
             # A Mac without Chrome or Edge: the studio opens as a tab of the default browser, which is Safari.
-            subprocess.Popen(["open", "-a", "Safari", f"http://localhost:{port}/"],
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            for _ in range(3):
+            # A Safari that was never opened before may show its own first page and drop the address: ask again.
+            for attempt in (1, 2, 3):
+                subprocess.Popen(["open", "-a", "Safari", f"http://localhost:{port}/"],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 windows = call(port, "GET", "/api/wait-window?timeout=25", timeout=40)[1].get("windows", 0)
                 if windows:
                     break
+            info["safari_tries"] = attempt
             mode = "safari" if windows else None
-            check("the studio opens in Safari and connects", windows > 0, f"{windows} window(s)")
+            if not windows:  # what was running, and what the page asked the server for
+                seen = subprocess.run(["pgrep", "-lf", "Safari"], capture_output=True, text=True).stdout
+                info["browser_processes"] = [line[:120] for line in seen.splitlines()[:5]]
+                try:
+                    with open(os.path.join(data, "server.log"), encoding="utf-8", errors="replace") as f:
+                        info["server_log"] = [line.strip()[:110] for line in f.readlines()[-10:]]
+                except OSError as e:
+                    info["server_log"] = [str(e)]
+            check("the studio opens in Safari and connects", windows > 0, f"{windows} window(s), asked {attempt} time(s)")
         elif args.window != "headless":
             for _ in range(2):
                 windows = call(port, "GET", "/api/wait-window?timeout=25", timeout=40)[1].get("windows", 0)
@@ -283,7 +294,12 @@ def main():
     with open(os.path.join(out, "result.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
     lines = [("PASS " if p else "FAIL ") + n + (": " + d if d else "") for n, p, d in checks]
-    annotate("notice", "Smoke test: where it ran", json.dumps({k: info.get(k) for k in ("python", "system", "machine", "browser", "window", "real_window", "browser_processes")}))
+    if args.brief and not failed:
+        annotate("notice", f"Smoke test in {info.get('window')}: all {len(checks)} checks passed",
+                 json.dumps({k: info.get(k) for k in ("system", "window", "safari_tries") if info.get(k) is not None}))
+        print(f"{len(checks)} of {len(checks)} checks passed. Result: {os.path.join(out, 'result.json')}", flush=True)
+        return 0
+    annotate("notice", "Smoke test: where it ran", json.dumps({k: info.get(k) for k in ("python", "system", "machine", "browser", "window", "real_window", "safari_tries", "browser_processes", "server_log") if info.get(k) is not None}))
     for i in range(0, len(lines), 6):
         annotate("notice", f"Smoke test: checks {i + 1}-{min(i + 6, len(lines))}", "\n".join(x[:280] for x in lines[i:i + 6]))
     if info.get("screenshot"):
