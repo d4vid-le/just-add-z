@@ -56,7 +56,8 @@ function toastIn(box, text, { kind, action, ms } = {}, onAct) {
   const span = document.createElement('span');
   span.textContent = text;
   t.append(span);
-  if (action) {
+  // "Show in folder" only for a file that is in a folder (a file the browser downloaded has no path)
+  if (action && !(action.act && action.act.type === 'reveal' && !action.act.path)) {
     const b = document.createElement('button');
     b.textContent = action.label;
     b.onclick = () => { t.remove(); onAct(action); };

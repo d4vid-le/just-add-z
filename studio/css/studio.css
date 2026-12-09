@@ -219,6 +219,11 @@ label.l{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 .note.care{color:var(--warn)}
 .note.tips{color:var(--muted);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px}
 .note.tips b{color:var(--text);font-weight:600}
+/* the browser demo (js/demo.js): no engines, no exports folder, no toolbox window */
+.demo #engine{display:none}
+.demo #tbHead [data-mode="window"],.demo [data-a="reveal"]{display:none}
+#demoChip{font-size:12px;color:var(--clay-hi);border:1px solid var(--line2);border-radius:999px;padding:3px 10px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw}
+#demoChip:hover{color:var(--text);background:var(--raised)}
 .kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--muted)}
 .kv b{color:var(--text);font-weight:500;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .kv.tall{display:block}

@@ -235,7 +235,22 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
   function slider(label, attrs, min, max, step, value, unit = '', scale = 1) {
     return `<div class="sl"><span class="sl-l">${esc(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${value}" ${attrs} data-unit="${esc(unit)}" aria-label="${esc(label)}" style="--p:${fillPct(+value, min, max)}"><span class="val">${fmtVal(+value, unit, scale)}</span></div>`;
   }
-  function sec(title, body) { return `<div class="sec">${title ? `<h3>${esc(title)}</h3>` : ''}${body}</div>`; }
+  // The browser demo (js/demo.js) has no server behind it: no AI engines, and saved files are downloads.
+  const demo = !!window.STUDIO_DEMO;
+  const DEMO_INSTALL = '<a href="https://github.com/lurkar/just-add-z#install" target="_blank" rel="noopener">Install Just Add Z</a>';
+  const DEMO_HIDE = ['Copy to your project', 'Saved files'];
+  const demoNote = () => `<div class="note care">${icon('alert', 12)}Not in the browser demo: this part runs on your own PC. ${DEMO_INSTALL} to use it.</div>`;
+  const demoIntro = () => sec('Browser demo',
+    `<div class="note" style="margin-top:0;color:var(--muted)">You are trying Just Add Z in your browser. Cubi, your own models, Mixamo animations, skill effects and export all work here, and your files stay in this browser tab. Making models, bones and motions with AI runs on your own PC: ${DEMO_INSTALL} (free).</div>
+     <div class="note">Independent project, not affiliated with or endorsed by Anthropic.</div>`);
+  function sec(title, body) {
+    if (demo) {
+      if (DEMO_HIDE.includes(title)) return '';
+      if (title === 'Export the model' || title === 'Pictures and video') body += '<div class="note">In the browser demo, saved files go to your Downloads folder.</div>';
+      body = body.replace("They go to the fx folder inside the studio's exports folder.", 'In the browser demo they go to your Downloads folder.');
+    }
+    return `<div class="sec">${title ? `<h3>${esc(title)}</h3>` : ''}${body}</div>`;
+  }
   function seg(items, current, attrs) {
     return `<div class="seg">${items.map(([v, label, tip]) => `<button ${attrs(v)} class="${String(current) === String(v) ? 'on' : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(label)}</button>`).join('')}</div>`;
   }
@@ -265,6 +280,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
     const pr = prices(), busy = s.pipe && s.pipe.running ? ' disabled' : '';
     let out = pipeCard();
     let make;
+    if (demo) out += demoIntro();
     if (tripo) {
       make = tripoBox() + (tk ? `<button class="go" data-a="generate-tripo"${busy}>Generate 3D model · about ${usd(pr.generate)}</button>` + autoButton(busy) : '');
     } else if (isLocal(s.engine)) {
@@ -304,6 +320,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
 
   // A free engine that is not on this PC yet: what it is, its size and licence, and one button.
   function setupBox(part) {
+    if (demo) return demoNote();
     const l = localInfo();
     if (!l || !l.parts) return '<div class="note">Checking the engines…</div>';
     const runs = (l.setup || []).filter(x => x.fresh && !['done', 'failed', 'error'].includes(x.state));
@@ -373,6 +390,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
   }
 
   function tripoBox() {
+    if (demo) return demoNote();
     const t = state.engines && state.engines.tripo, pr = prices();
     if (!t) return '<div class="note">Checking the engine…</div>';
     if (t.key) {
