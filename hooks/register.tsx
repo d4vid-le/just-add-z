@@ -27,7 +27,7 @@ const asking = atom({ plugin: 'just-add-z', key: 'codexAsk' } as const, true)
 
 const COMMANDS = [
   'get_state', 'load', 'play', 'pause', 'resume', 'speed', 'seek', 'in_place', 'remove_clip',
-  'face', 'transform', 'decimate', 'textures', 'export', 'screenshot', 'turntable',
+  'face', 'transform', 'decimate', 'textures', 'export', 'screenshot', 'turntable', 'inspect',
   'view', 'frame', 'shading', 'bones', 'grid', 'shadows', 'controls', 'tool', 'select',
   'undo', 'redo', 'suggest', 'step', 'toast', 'toolbox', 'set_image', 'generate', 'rig',
   'engine_status', 'set_engine', 'engine_setup', 'make_picture', 'motion', 'motion_check', 'creature', 'copy_folder', 'balance',
@@ -46,6 +46,7 @@ const TOOL_DESCRIPTION = [
   '- decimate {ratio 0-1 | triangles n}: fewer polygons, UVs and skin weights kept. textures {size 512|1024|2048|4096}: shrink larger textures.',
   '- export {format glb|fbx|usdz, anims?}: saves to the studio exports folder and returns the path. USDZ is for iPhone AR and carries no animation. A model with an aiLabel keeps it in every file (GLB generator, FBX and USDZ creator), as Tripo\'s terms require; never strip it.',
   '- screenshot {transparent?} returns a PNG path: Read it to see the view. turntable {seconds} records an MP4 (or WebM) orbit.',
+  "- inspect {wire?, uv?, stats?, layout?, picture?}: the mesh up close. Answers with the model's numbers (triangles, vertices, meshes, materials, each texture and its size, UV layouts, bones, animations, size in metres) and a PNG path: one picture with the wireframe over the model as the camera sees it, the flat UV layout on its texture, and the numbers, side by side. Read it to judge the topology and the UVs; set the camera first with view {dir}. wire, uv and stats (true | false) also switch the Edges, UVs and Stats views in the 3D window for the person; layout picks the UV layout when a model has several textures (1 is the largest); picture: false answers with the numbers only.",
   '- view {dir front|back|left|right|top|bottom}, frame, shading {mode solid|material|wire}, bones/grid/shadows {on}, controls {mode blender|simple}, tool {name select|translate|rotate|scale}, select {on}.',
   '- undo, redo. suggest {items [{label, query, why}], note}: shows Mixamo search chips in the Animate tab, for animations that fit this character. step {tab model|rig|animate|fx|export}, toast {text}, toolbox {mode dock|float|window|hidden}.',
   '- set_image {path, slot?}: put a picture in the Model tab (slot one, or front|left|back|right for four views).',
@@ -943,6 +944,9 @@ export const register: Register = on => {
       let text = JSON.stringify(result, null, 1)
       if (cmd === 'screenshot' && result && typeof result === 'object' && 'path' in result) {
         text += '\nRead this PNG file to see the view.'
+      }
+      if (cmd === 'inspect' && text.includes(' mesh.png"')) {
+        text += '\nRead the picture file to see the wireframe and the UV layout.'
       }
       if (text.includes(' check.png"')) {
         text += '\nRead each picture file before you call a motion clean: it shows the frames the numbers point to. Hold "does" against what was asked for.'

@@ -23,6 +23,12 @@ https://github.com/user-attachments/assets/58b11b70-cf7e-4d1d-b4b2-9f2a4e5dfbad
 
 Cubi, the skeleton and the fire mage were made with Tripo AI; the soldier was made in the studio with Pixal3D.
 
+## A look at the mesh
+
+![Cubi with its wireframe, its UV layout on the texture, and its numbers](docs/screen-inspect.jpg)
+
+Three buttons above the 3D view show what a model is made of. **Edges** draws the wireframe over the model. **UVs** shows the flat UV layout on its texture. **Stats** lists the numbers: triangles, vertices, materials, every texture and its size, bones and animations. Claude can look too: ask "inspect the mesh" and it gets this picture with the numbers.
+
 ## What it does
 
 - **Models from pictures.** One picture, or front, side and back views of one figure, becomes a textured 3D model (Pixal3D or TRELLIS.2, free; or Tripo, paid).
