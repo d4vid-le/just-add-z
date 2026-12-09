@@ -17,7 +17,11 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      # This repository names its history with SHA-256, which actions/checkout cannot fetch: plain git can.
+      - name: Get the code
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
+          git log -1 --format='%h %s'
       - name: What this Mac has
         run: |
           sw_vers
@@ -49,7 +53,11 @@ jobs:
     # Claude Code's checks of the mod's hooks. They tell more than they guard: a failure here does not fail the run.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      # This repository names its history with SHA-256, which actions/checkout cannot fetch: plain git can.
+      - name: Get the code
+        run: |
+          git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
+          git log -1 --format='%h %s'
       - name: Install Claude Code
         run: python3 .github/scripts/note.py "Install Claude Code" npm install -g @anthropic-ai/claude-code
       - name: Validate the mod
