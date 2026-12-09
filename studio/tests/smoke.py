@@ -3,10 +3,11 @@
 it with the commands Claude sends: the starter robot, an animation, the motion check, a screenshot, an
 export. Run it by hand, or let the GitHub workflow run it on a Mac.
 
-    python3 studio/tests/smoke.py --out <folder> [--port 8791] [--window auto|real|headless] [--reveal]
+    python3 studio/tests/smoke.py --out <folder> [--port 8791] [--window auto|real|headless|safari] [--reveal]
 
 --window real opens the studio's own window, as /3d does; headless shows nothing on screen; auto tries
-the real window first. Python standard library only. Exit code 0 when every check passed.
+the real window first; safari (a Mac only) opens the page in Safari, as on a Mac without Chrome or Edge.
+Python standard library only. Exit code 0 when every check passed.
 """
 import argparse
 import json
@@ -128,7 +129,7 @@ def main():
     ap = argparse.ArgumentParser(description="Just Add Z smoke test")
     ap.add_argument("--out", required=True, help="folder for the result, the screenshot and the studio's data")
     ap.add_argument("--port", type=int, default=8791)
-    ap.add_argument("--window", choices=("auto", "real", "headless"), default="auto")
+    ap.add_argument("--window", choices=("auto", "real", "headless", "safari"), default="auto")
     ap.add_argument("--reveal", action="store_true", help="also show the export in the file manager (opens a window)")
     args = ap.parse_args()
     out = os.path.abspath(args.out)
@@ -141,7 +142,7 @@ def main():
     try:
         # 1. The server, started as the mod starts it: detached, answering before the call returns.
         start = [sys.executable, server_py, "--detach", "--port", str(port), "--data", data]
-        if args.window != "headless":
+        if args.window in ("auto", "real"):
             start.append("--open")
         r = subprocess.run(start, capture_output=True, text=True, timeout=90)
         check("server starts", r.returncode == 0 and "started" in r.stdout, (r.stdout + r.stderr).strip()[:300])
@@ -159,7 +160,17 @@ def main():
 
         # 3. A 3D window: the studio's own (as /3d opens it), or a headless one that shows nothing on screen.
         windows = 0
-        if args.window != "headless":
+        if args.window == "safari":
+            # A Mac without Chrome or Edge: the studio opens as a tab of the default browser, which is Safari.
+            subprocess.Popen(["open", "-a", "Safari", f"http://localhost:{port}/"],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(3):
+                windows = call(port, "GET", "/api/wait-window?timeout=25", timeout=40)[1].get("windows", 0)
+                if windows:
+                    break
+            mode = "safari" if windows else None
+            check("the studio opens in Safari and connects", windows > 0, f"{windows} window(s)")
+        elif args.window != "headless":
             for _ in range(2):
                 windows = call(port, "GET", "/api/wait-window?timeout=25", timeout=40)[1].get("windows", 0)
                 if windows:
@@ -173,7 +184,7 @@ def main():
                 if os.name != "nt":
                     seen = subprocess.run(["pgrep", "-lf", "Chrome|Edge|Chromium"], capture_output=True, text=True).stdout
                     info["browser_processes"] = [line[:160] for line in seen.splitlines()[:6]]
-        if not windows and args.window != "real" and browser:
+        if not windows and args.window in ("auto", "headless") and browser:
             profile = os.path.join(out, "browser-profile")
             headless = subprocess.Popen(
                 [browser, "--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
@@ -250,6 +261,8 @@ def main():
             call(port, "POST", "/api/shutdown", {}, timeout=10)
         except Exception:
             pass
+        if args.window == "safari":
+            subprocess.run(["pkill", "-x", "Safari"], capture_output=True)
         if headless:
             headless.terminate()
             try:
