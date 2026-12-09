@@ -73,10 +73,13 @@ downloads out, and `engine_setup` refuses, so never offer a download there.
 - **Models and bones from pictures:** Tripo, the paid cloud choice, with their yes to each price.
   For bones alone, Mixamo is a free website.
 - **What it needs:** Python 3 as `python3` (from python.org, or `xcode-select --install` in
-  Terminal) and Chrome or Edge in the Applications folder. Free disk space, in Terminal: `df -h ~`.
+  Terminal). With Chrome or Edge in the Applications folder the studio opens in a window of its
+  own; without them it opens as a tab in their usual browser (tested in Safari). Free disk
+  space, in Terminal: `df -h ~`.
 - **The window:** `/3d` does not bring an open studio window to the front on a Mac. Tell the
   person to click it in the Dock.
-- **It is new there** and has had little testing. When something fails on a Mac, read
+- **It is new there:** tested on a cloud Mac (Apple chip, Chrome and Safari), not yet by people
+  on their own Macs. When something fails on a Mac, read
   `server.log` (see "When something does not start"), say plainly what failed, and suggest they
   report it at https://github.com/lurkar/just-add-z/issues.
 
