@@ -463,7 +463,13 @@ function studioMain() {
     if (!viewer.model) throw new Error('Load or generate a model first.');
     if (!['glb', 'fbx', 'usdz'].includes(format)) throw new Error('Formats: glb, fbx, usdz');
     return withBusy(`Exporting ${format.toUpperCase()}…`, async () => {
-      const { data, ext } = await viewer.exportModel(format, { anims: anims && format !== 'usdz' });
+      let data, ext;
+      try { ({ data, ext } = await viewer.exportModel(format, { anims: anims && format !== 'usdz' })); }
+      catch (e) {
+        // The model's pictures are written through the browser. One that hands back nothing fails here, with words only a programmer reads.
+        if (/instance of Blob|toBlob/i.test((e && e.message) || '')) throw new Error("This browser could not turn the model's pictures into files, so nothing was exported. Open the studio in Chrome or Edge and try again.");
+        throw e;
+      }
       const saved = await saveBlob(new Blob([data], { type: 'application/octet-stream' }), `${fileStem(viewer.modelName)}.${ext}`, work ? 'work' : '', work);
       if (work) return saved;
       exportedModel = viewer.model;

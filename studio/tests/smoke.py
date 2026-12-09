@@ -259,14 +259,16 @@ def main():
             print(art, flush=True)
             check("the 3D view drew the robot", 0.02 < share < 0.6 and colours > 200 and "O" in art,
                   f"{w}x{hgt}, {share:.1%} of the picture is bright (the robot on its dark stage), {colours} colours")
-        exp = command(port, "export", {"format": "glb"}, timeout=300)
-        ok = bool(exp.get("path")) and os.path.isfile(exp["path"])
-        head = open(exp["path"], "rb").read(4) if ok else b""
-        check("a GLB export is saved", ok and head == b"glTF" and exp.get("size", 0) > 10000, f"{exp.get('name')}, {exp.get('size')} bytes")
+        exp = try_command("a GLB export is saved", port, "export", {"format": "glb"}, timeout=300)
+        if exp:
+            ok = bool(exp.get("path")) and os.path.isfile(exp["path"])
+            head = open(exp["path"], "rb").read(4) if ok else b""
+            check("a GLB export is saved", ok and head == b"glTF" and exp.get("size", 0) > 10000, f"{exp.get('name')}, {exp.get('size')} bytes")
 
         # An effect sheet from a preset: the page draws it, reads its pixels back and saves the picture.
-        fx = command(port, "fx_make", {"preset": "fire-puff", "new": True}, timeout=120)
-        check("an effect is made from a preset", bool(fx.get("frames")), f"{fx.get('name')}: {fx.get('grid')}, {fx.get('frames')} frames")
+        fx = try_command("an effect is made from a preset", port, "fx_make", {"preset": "fire-puff", "new": True}, timeout=120)
+        if fx:
+            check("an effect is made from a preset", bool(fx.get("frames")), f"{fx.get('name')}: {fx.get('grid')}, {fx.get('frames')} frames")
         sheet = try_command("the effect sheet is saved as a picture", port, "fx_save", {"name": "smoke-test-puff"}, timeout=120)
         if sheet:
             ok = bool(sheet.get("png")) and os.path.isfile(sheet["png"]) and sheet.get("size", 0) > 2000
@@ -286,7 +288,7 @@ def main():
             check("an engine download is refused", status == 400 and "Nothing was downloaded" in str(j.get("error")), f"HTTP {status}: {j.get('error')}")
             summary = command(port, "engine_status")
             check("Claude is told the engines cannot run here", "cannot run on this computer" in str(summary.get("note")), str(summary.get("graphics_card"))[:200])
-        if args.reveal and exp.get("path"):
+        if args.reveal and exp and exp.get("path"):
             status, j = call(port, "POST", "/api/reveal", {"path": exp["path"]})
             check("the file manager shows the export", status == 200 and j.get("ok") is True, f"HTTP {status} {j.get('error') or ''}")
     except Exception as e:  # a failed step ends the run, and is itself a failed check
