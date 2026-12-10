@@ -244,7 +244,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
   const demoNote = () => `<div class="note care">${icon('alert', 12)}Not in the browser demo: this part runs on your own PC. ${DEMO_INSTALL} to use it.</div>`;
   const demoIntro = () => sec('Browser demo',
     `<div class="note" style="margin-top:0;color:var(--muted)">You are trying Just Add Z in your browser. Cubi, your own models, Mixamo animations, skill effects and export all work here, and your files stay in this browser tab. Making models, bones and motions with AI runs on your own PC: ${DEMO_INSTALL} (free).</div>
-     <div class="note">Independent project, not affiliated with or endorsed by Anthropic.</div>`);
+     <div class="note">Made by lurkar. Independent project, not affiliated with or endorsed by Anthropic.</div>`);
   function sec(title, body) {
     if (demo) {
       if (DEMO_HIDE.includes(title)) return '';

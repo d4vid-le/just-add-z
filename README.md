@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/58b11b70-cf7e-4d1d-b4b2-9f2a4e5dfbad
 
 ## Try it in your browser
 
-[Open the demo](https://lurkar.github.io/just-add-z/): the studio with Cubi, and nothing to install. Open your own model (.glb, .fbx, .obj), drop Mixamo animations on it, build skill effects and export, all inside the page: your files stay in your browser. The AI engines (models from pictures, bones, motions from words) are not in the demo; they run on your own PC after the install below.
+[Open the demo](https://justaddz.com/studio/?demo): the studio with Cubi, and nothing to install. Open your own model (.glb, .fbx, .obj), drop Mixamo animations on it, build skill effects and export, all inside the page: your files stay in your browser. The AI engines (models from pictures, bones, motions from words) are not in the demo; they run on your own PC after the install below.
 
 ## A look at the studio
 
@@ -192,7 +192,7 @@ NVIDIA Kimodo reads your words with Meta's Llama 3, and Meta gives access person
 Check that Python 3 runs as `python` or `py -3` in a terminal (`python3` on a Mac) and that Chrome or Edge is installed, then type `/3d` again. Or ask Claude: "why did Just Add Z not start?"
 
 **Does it work on a Mac or on Linux?**
-On a Mac: yes, as a beta, and without the free engines. The studio opens your own model files, fits Mixamo animations, makes creature motions and effect sheets from the presets, checks motions and exports. The free engines need a Windows PC with an NVIDIA graphics card, so on a Mac the studio does not offer them and downloads nothing; Tripo, for a fee, can make models and bones there. It needs Python 3 (`python3`) and works best with Chrome or Edge, where the studio opens in a window of its own. Without them it opens as a tab in Safari; on the test Mac, Safari often could not save pictures or exports, and the studio then says so. The Mac version is new: it is tested on a cloud Mac with an Apple chip, in Chrome, not yet by people on their own Macs, so please [say what breaks](https://github.com/lurkar/just-add-z/issues). Linux has not been tested. To try the studio on any system with nothing installed, open the [browser demo](https://lurkar.github.io/just-add-z/).
+On a Mac: yes, as a beta, and without the free engines. The studio opens your own model files, fits Mixamo animations, makes creature motions and effect sheets from the presets, checks motions and exports. The free engines need a Windows PC with an NVIDIA graphics card, so on a Mac the studio does not offer them and downloads nothing; Tripo, for a fee, can make models and bones there. It needs Python 3 (`python3`) and works best with Chrome or Edge, where the studio opens in a window of its own. Without them it opens as a tab in Safari; on the test Mac, Safari often could not save pictures or exports, and the studio then says so. The Mac version is new: it is tested on a cloud Mac with an Apple chip, in Chrome, not yet by people on their own Macs, so please [say what breaks](https://github.com/lurkar/just-add-z/issues). Linux has not been tested. To try the studio on any system with nothing installed, open the [browser demo](https://justaddz.com/studio/?demo).
 
 **How do I update or remove it?**
 `claude plugin update just-add-z` updates it and `claude plugin uninstall just-add-z` removes it. Removing the plugin leaves the engines folder (`C:\3DStudio`) in place: delete it yourself to get the disk space back.
