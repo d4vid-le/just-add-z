@@ -3,14 +3,489 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Just Add Z · browser demo</title>
-<meta http-equiv="refresh" content="0; url=studio/?demo">
-<style>body{font:15px system-ui,sans-serif;background:#1c1b19;color:#d8d3c8;margin:40px}a{color:#e08a6d}</style>
+<title>Just Add Z · turn a picture into a game character in Claude Code</title>
+<meta name="description" content="A free plugin for Claude Code: a 3D studio that Claude drives from the chat. Pictures become a game character with bones, animations and skill effects, exported for your game engine.">
+<meta name="author" content="lurkar">
+<meta name="theme-color" content="#0b1322">
+<link rel="canonical" href="https://justaddz.com/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%23f0682c%27/%3E%3Cpath d=%27M12 5l6 3.4v7.2L12 19l-6-3.4V8.4z%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.8%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Just Add Z">
+<meta property="og:url" content="https://justaddz.com/">
+<meta property="og:title" content="Just Add Z: turn a picture into a game character">
+<meta property="og:description" content="A free plugin for Claude Code. Claude drives a 3D studio from the chat: models from pictures, bones, animations, skill effects and game-ready exports. Try it in your browser.">
+<meta property="og:image" content="https://justaddz.com/site/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cubi, an orange 3D robot, beside the words Add Z: a flat picture becomes a game character. Free plugin for Claude Code.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Just Add Z: turn a picture into a game character">
+<meta name="twitter:description" content="A free plugin for Claude Code. Claude drives a 3D studio from the chat: models from pictures, bones, animations, skill effects and game-ready exports.">
+<meta name="twitter:image" content="https://justaddz.com/site/og.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"SoftwareApplication","name":"Just Add Z","url":"https://justaddz.com/","description":"A free plugin for Claude Code: a 3D studio that Claude drives from the chat. Pictures become a game character with bones, animations and skill effects, exported for a game engine.","applicationCategory":"MultimediaApplication","operatingSystem":"Windows 10, Windows 11, macOS (beta)","softwareVersion":"0.5.0","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://justaddz.com/site/og.jpg","downloadUrl":"https://github.com/lurkar/just-add-z","author":{"@type":"Person","name":"lurkar","url":"https://github.com/lurkar"},"sameAs":["https://github.com/lurkar/just-add-z"]},
+{"@type":"VideoObject","name":"Just Add Z: turn a picture into a game character inside Claude Code (free plugin)","description":"How each step works, from a picture to a game-ready file: model, bones, motion, the check, skill effects and export.","thumbnailUrl":"https://justaddz.com/site/explainer.jpg","uploadDate":"2026-12-09","duration":"PT4M4S","embedUrl":"https://www.youtube-nocookie.com/embed/5ArPamtc8A0","url":"https://youtu.be/5ArPamtc8A0"}
+]}
+</script>
+<script type="importmap">
+{"imports":{"three":"./studio/vendor/three/build/three.module.js","three/addons/":"./studio/vendor/three/examples/jsm/"}}
+</script>
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="site/site.js"></script>
+<style>
+:root{color-scheme:dark;--night:#0b1322;--night-2:#0f192b;--panel:#111c30;--line:rgba(160,185,230,.13);--line-2:rgba(160,185,230,.24);--ink:#f2f5fa;--ink-2:#c3ccdb;--muted:#97a3b8;--z:#3e8bff;--z-hi:#82b4ff;--z-bg:rgba(62,139,255,.14);--cubi:#f0682c;--cubi-hi:#ff7f45;--on-cubi:#1b0e06;--x:#e0574f;--ease:cubic-bezier(.16,1,.3,1);--font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;--mono:ui-monospace,"Cascadia Mono","Cascadia Code",Consolas,"SF Mono",Menlo,monospace;--st-vp:#262523;--st-panel:#1f1e1c;--st-line:rgba(255,255,255,.09);--st-text:#ece9e1;--st-muted:#aaa69c;--st-clay:#d97757}
+*{box-sizing:border-box}
+html{background:var(--night);color:var(--ink-2);font:17px/1.6 var(--font);-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:24px;scrollbar-color:rgba(160,185,230,.28) var(--night);caret-color:var(--z-hi)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;min-height:100vh;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+::selection{background:rgba(62,139,255,.4);color:#fff}
+::-webkit-scrollbar{width:12px;height:10px}
+::-webkit-scrollbar-track{background:var(--night)}
+::-webkit-scrollbar-thumb{background:rgba(160,185,230,.22);border:3px solid var(--night);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:rgba(160,185,230,.38)}
+:focus-visible{outline:2px solid var(--z-hi);outline-offset:3px;border-radius:8px}
+a{color:var(--ink);text-decoration-line:underline;text-decoration-color:rgba(62,139,255,.65);text-decoration-thickness:1px;text-underline-offset:.24em;transition:text-decoration-color .15s var(--ease)}
+a:hover{text-decoration-color:var(--z-hi)}
+h1,h2,h3{color:var(--ink);margin:0;text-wrap:balance;font-weight:800}
+p,ul,ol,figure{margin:0}
+code,kbd{font-family:var(--mono);font-size:.86em}
+code{color:var(--ink);background:rgba(160,185,230,.1);border:1px solid var(--line);border-radius:6px;padding:.06em .36em;white-space:nowrap}
+kbd{color:var(--ink);border:1px solid var(--line-2);border-radius:5px;padding:0 .4em;box-shadow:inset 0 -2px 0 rgba(160,185,230,.16)}
+b,strong{color:var(--ink);font-weight:700}
+.wrap{width:min(1180px,100% - 48px);margin-inline:auto}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic-fill{fill:currentColor;stroke:none}
+.skip{position:absolute;left:16px;top:-80px;z-index:20;background:var(--ink);color:var(--night);padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none}
+.skip:focus{top:16px}
+
+/* the 3D world: the hero stands on one viewport floor, under the header */
+.world{position:relative;isolation:isolate;overflow:clip;padding-top:76px;background:radial-gradient(90% 70% at 50% 16%,#203050 0%,#16233b 36%,#0b1322 80%)}
+.world::after{content:"";position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(rgba(11,19,34,0),var(--night));pointer-events:none;z-index:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:76px;position:absolute;top:0;left:0;right:0;z-index:5}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:1.06rem;letter-spacing:-.01em;white-space:nowrap}
+.brand .z{color:#5b9dff}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--cubi);display:grid;place-items:center;color:#fff;box-shadow:0 3px 8px -3px rgba(0,0,0,.65)}
+.mark .ic{width:20px;height:20px;stroke-width:1.8}
+.nav{display:flex;align-items:center;gap:4px}
+.nav a{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);text-decoration:none;font-size:.95rem;padding:8px 12px;border-radius:9px;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.nav a:hover{color:var(--ink);background:rgba(160,185,230,.09)}
+.nav .gh{border:1px solid var(--line-2);margin-left:6px}
+.hero{position:relative;text-align:center;padding:clamp(12px,3.2vh,40px) 0 clamp(70px,11vh,130px)}
+.hero h1{font-size:clamp(2.5rem,1rem + 3.7vw,4.3rem);line-height:1;letter-spacing:-.03em;font-weight:900}
+.z{color:var(--z)}
+.lede{max-width:60ch;margin:18px auto 0;font-size:clamp(1.05rem,.98rem + .3vw,1.2rem);line-height:1.55;color:var(--ink-2)}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:12px;font-weight:700;font-size:1.02rem;line-height:1.2;text-decoration:none;cursor:pointer;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease),box-shadow .18s var(--ease)}
+.btn-go{background:var(--cubi);color:var(--on-cubi);box-shadow:0 12px 24px -14px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.35)}
+.btn-go:hover{background:var(--cubi-hi);transform:translateY(-1px);box-shadow:0 16px 28px -14px rgba(0,0,0,.95),0 3px 6px rgba(0,0,0,.35)}
+.btn-line{color:var(--ink);border:1px solid var(--line-2);background:rgba(11,19,34,.45)}
+.btn-line:hover{border-color:rgba(160,185,230,.5);background:rgba(160,185,230,.09)}
+.btn:active{transform:translateY(0)}
+.btn .ic{transition:transform .18s var(--ease)}
+.btn-go:hover .ic{transform:translateX(3px)}
+.meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 0;margin-top:16px;font-size:.92rem;color:var(--muted)}
+.meta span+span::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:rgba(160,185,230,.45);margin:0 .75em;vertical-align:.22em}
+
+.screen-wrap{position:relative;margin:clamp(26px,4vh,44px) auto 0;width:clamp(min(520px,100vw - 48px),calc((100svh - 480px) * 1.7778),min(940px,100vw - 48px))}
+.screen-box{position:relative}
+.screen{position:relative;z-index:2;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#070b14;border:1px solid var(--line-2);box-shadow:0 44px 80px -34px rgba(0,0,0,.9),0 14px 26px -10px rgba(0,0,0,.55)}
+.screen img,.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.play{position:absolute;inset:0;display:block;color:var(--ink);text-decoration:none}
+.play img{transition:transform .7s var(--ease)}
+.play:hover img{transform:scale(1.012)}
+.play-btn{position:absolute;left:clamp(10px,2.4%,24px);bottom:clamp(10px,3.4%,26px);display:inline-flex;align-items:center;gap:12px;padding:7px 18px 7px 7px;border-radius:999px;background:rgba(6,10,19,.88);border:1px solid var(--line-2);font-weight:700;font-size:1rem;box-shadow:0 10px 22px -8px rgba(0,0,0,.7)}
+.play-btn i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--cubi);color:var(--on-cubi);transition:background-color .18s var(--ease),transform .18s var(--ease)}
+.play-btn i .ic{width:16px;height:16px;margin-left:2px}
+.play:hover .play-btn i{background:var(--cubi-hi);transform:scale(1.06)}
+.dur{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.contact{position:absolute;z-index:1;left:7%;right:7%;bottom:-34px;height:52px;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,0));filter:blur(4px);pointer-events:none}
+.screen-note{position:relative;z-index:2;margin-top:24px;font-size:.92rem;color:var(--muted)}
+.floor{position:absolute;z-index:-1;left:50%;top:46%;width:max(2800px,340vw);height:820px;transform:translateX(-50%) perspective(1000px) rotateX(76deg);transform-origin:50% 0;pointer-events:none;
+  background:linear-gradient(rgba(150,182,238,.26) 2px,transparent 2px) 0 0/96px 96px,linear-gradient(90deg,rgba(150,182,238,.26) 2px,transparent 2px) 0 0/96px 96px;
+  -webkit-mask-image:linear-gradient(transparent,#000 9%);mask-image:linear-gradient(transparent,#000 9%)}
+.floor::before{content:"";position:absolute;left:0;right:0;top:10%;height:4px;background:linear-gradient(90deg,rgba(224,87,79,0) 22%,rgba(224,87,79,.85) 34%,rgba(224,87,79,.85) 66%,rgba(224,87,79,0) 78%)}
+.floor::after{content:"";position:absolute;left:calc(50% - min(440px,36vw) - 3px);width:6px;top:10%;bottom:0;background:linear-gradient(var(--z),rgba(62,139,255,.85) 60%,rgba(62,139,255,.2));transform-origin:50% 0;animation:addz 2.4s var(--ease) .3s both}
+@keyframes addz{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.floor::after{animation:none}}
+
+/* sections */
+.sec{padding-block:clamp(80px,11vw,150px)}
+.sec h2{font-size:clamp(2.05rem,1.3rem + 2.6vw,3.35rem);line-height:1.04;letter-spacing:-.026em}
+.sub{margin-top:18px;max-width:62ch;font-size:1.1rem;color:var(--ink-2)}
+.small{font-size:.9rem;color:var(--muted)}
+
+/* Cubi in 3D: a piece of the studio */
+.cubi-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center}
+.vp{position:relative;border-radius:16px;overflow:hidden;background:var(--st-vp);border:1px solid var(--st-line);box-shadow:0 40px 70px -36px rgba(0,0,0,.9),0 10px 22px -10px rgba(0,0,0,.6);color:var(--st-text);font-size:13px;line-height:1.4}
+.vp-top{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;pointer-events:none}
+.vp-name{font-weight:600}
+.vp-stats{color:var(--st-muted);font-variant-numeric:tabular-nums}
+.vp-hint{margin-left:auto;color:var(--st-muted);display:inline-flex;align-items:center;gap:6px}
+.vp-hint .ic{width:15px;height:15px}
+.vp-stage{position:relative;aspect-ratio:5/4;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.vp-stage.drag{cursor:grabbing}
+.vp-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+.vp-status{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;padding:24px;text-align:center;color:var(--st-muted);font-size:14px}
+.vp-status[hidden]{display:none}
+.vp-status .vp-load{font:inherit;font-weight:600;color:var(--st-text);background:#33312e;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:9px 16px;cursor:pointer}
+.vp-status .vp-load:hover{background:#3c3a36}
+.vp-status a{color:var(--st-text)}
+.vp-bar{display:flex;align-items:center;gap:10px;height:56px;padding:0 12px;background:var(--st-panel);border-top:1px solid var(--st-line)}
+.vp-play{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--st-clay);color:#1f1a17;display:grid;place-items:center;cursor:pointer;transition:background-color .15s var(--ease),opacity .15s var(--ease)}
+.vp-play:hover{background:#e48b6d}
+.vp-play .ic{width:15px;height:15px}
+.vp-play .i-play{margin-left:2px}
+.vp-play:not(.paused) .i-play,.vp-play.paused .i-pause{display:none}
+.vp-clips{display:flex;gap:6px}
+.vp-clips button{font:inherit;font-weight:600;color:var(--st-muted);background:transparent;border:1px solid var(--st-line);border-radius:8px;padding:6px 12px;cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+.vp-clips button:hover{color:var(--st-text);background:#2e2d2a}
+.vp-clips button[aria-pressed="true"]{color:var(--st-text);border-color:rgba(217,119,87,.6);background:rgba(217,119,87,.18)}
+.vp button:disabled{opacity:.4;cursor:default;pointer-events:none}
+.vp-track{flex:1;min-width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.vp-track i{display:block;height:100%;width:0;background:var(--st-clay);border-radius:2px}
+.vp-frame{color:var(--st-muted);font-variant-numeric:tabular-nums;min-width:68px;text-align:right}
+.cubi-copy p{margin-top:16px}
+.cubi-copy .btn{margin-top:28px}
+.cubi-copy .small{margin-top:14px;max-width:46ch}
+
+/* five steps, switched like the studio's tabs */
+.steps-nav{display:flex;align-items:center;gap:0;margin-top:36px;overflow-x:auto;scrollbar-width:none;padding:4px}
+.steps-nav::-webkit-scrollbar{display:none}
+html:not(.js) .steps-nav{display:none}
+.steps-nav button{display:inline-flex;align-items:center;gap:9px;flex:none;font:inherit;font-weight:600;font-size:1rem;color:var(--ink-2);background:transparent;border:1px solid var(--line-2);border-radius:11px;padding:9px 16px 9px 10px;cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+.steps-nav button:hover{color:var(--ink);background:rgba(160,185,230,.08)}
+.steps-nav button b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(160,185,230,.13);color:var(--ink-2);font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
+.steps-nav button[aria-selected="true"]{color:var(--ink);border-color:rgba(62,139,255,.65);background:var(--z-bg)}
+.steps-nav button[aria-selected="true"] b{background:#2f6fd6;color:#fff}
+.steps-nav .sep{flex:none;width:18px;height:1px;background:var(--line-2)}
+.steps{margin-top:28px;display:grid;gap:64px}
+.js .steps{gap:0}
+.step{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:center}
+.step[hidden]{display:none}
+.shot{border-radius:14px;overflow:hidden;border:1px solid var(--line-2);background:#141312;box-shadow:0 36px 64px -34px rgba(0,0,0,.95),0 10px 20px -10px rgba(0,0,0,.6)}
+.step h3{font-size:clamp(1.45rem,1.1rem + 1vw,1.95rem);line-height:1.12;letter-spacing:-.018em}
+.step p{margin-top:14px}
+.step q{color:var(--ink)}
+.credit{margin-top:28px}
+
+/* plain words and the check */
+.talk-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,6vw,96px);align-items:start}
+.talk-grid .sub{max-width:48ch}
+.chat{list-style:none;padding:0;margin-top:34px;display:grid;gap:12px;justify-items:end}
+.chat li{background:#1b2944;border:1px solid var(--line-2);border-radius:18px 18px 5px 18px;padding:11px 18px;color:var(--ink);font-size:1.05rem;box-shadow:0 10px 20px -14px rgba(0,0,0,.8)}
+.check{border:1px solid var(--line-2);border-radius:18px;padding:clamp(24px,3vw,36px);background:linear-gradient(180deg,rgba(62,139,255,.07),rgba(62,139,255,0) 60%),var(--night-2)}
+.check h3{font-size:1.5rem;letter-spacing:-.015em}
+.check p{margin-top:12px}
+.ticks{list-style:none;padding:0;margin-top:20px;display:grid;gap:12px}
+.ticks li{display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
+.ticks .ic{color:#6fe39a;margin-top:4px}
+.mesh{margin-top:clamp(56px,8vw,96px)}
+.mesh figcaption{margin-top:16px;max-width:70ch}
+
+/* what you need */
+.fit{width:100%;margin-top:40px;border-collapse:collapse;font-size:1rem}
+.fit th,.fit td{text-align:left;vertical-align:top;padding:20px 0;border-top:1px solid var(--line-2)}
+.fit thead th{border-top:0;padding-top:0;padding-bottom:12px;font-size:.86rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.fit tbody th{width:34%;padding-right:32px;color:var(--ink);font-weight:700}
+.fit tbody tr:last-child th,.fit tbody tr:last-child td{border-bottom:1px solid var(--line-2)}
+.also{margin-top:24px;max-width:72ch}
+
+/* install */
+.install{background:linear-gradient(180deg,var(--night),#0d1729 50%,var(--night))}
+.install-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(36px,6vw,96px);align-items:start}
+.install-grid > div > p{margin-top:16px;max-width:58ch}
+.cmd{display:flex;align-items:center;gap:10px;margin-top:22px;background:#060b15;border:1px solid var(--line-2);border-radius:13px;padding:8px 8px 8px 18px;box-shadow:0 18px 34px -22px rgba(0,0,0,.9)}
+.cmd code{flex:1;min-width:0;background:none;border:0;padding:6px 0;font-size:.92rem;white-space:normal;overflow-wrap:anywhere}
+.copy{display:inline-flex;align-items:center;gap:8px;flex:none;height:42px;padding:0 14px;border-radius:9px;border:1px solid var(--line-2);background:rgba(160,185,230,.08);color:var(--ink);font:inherit;font-weight:600;font-size:.94rem;cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+.copy:hover{background:rgba(160,185,230,.15)}
+.copy .i-check{display:none}
+.copy.done{border-color:rgba(111,227,154,.55);color:#bdf3d1}
+.copy.done .i-copy{display:none}
+.copy.done .i-check{display:block}
+.facts{list-style:none;padding:0;display:grid;gap:0;border-top:1px solid var(--line-2)}
+.facts li{padding:20px 0;border-bottom:1px solid var(--line-2)}
+.facts b{display:block;font-size:1.06rem;margin-bottom:4px}
+
+/* questions */
+.faq h2{margin-bottom:24px}
+details{max-width:860px;border-bottom:1px solid var(--line-2)}
+details:first-of-type{border-top:1px solid var(--line-2)}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:22px 0;cursor:pointer;color:var(--ink);font-weight:700;font-size:1.1rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:10px;height:10px;margin:.45em 4px 0 0;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .22s var(--ease)}
+details[open] summary::after{transform:rotate(-135deg);margin-top:.7em}
+summary:hover{color:#fff}
+details p{padding:0 0 24px;max-width:68ch}
+
+/* the close */
+.close{position:relative;isolation:isolate;overflow:clip;text-align:center;padding:clamp(90px,12vw,160px) 0 clamp(150px,18vw,220px);background:radial-gradient(80% 90% at 50% 100%,#1b2a47 0%,#111c31 45%,#0b1322 85%)}
+.close h2{font-size:clamp(2.2rem,1.2rem + 3.6vw,4.4rem);line-height:1;letter-spacing:-.03em;font-weight:900}
+.close .floor{top:auto;bottom:-560px;height:760px}
+
+/* footer */
+.foot{border-top:1px solid var(--line);padding:44px 0 56px;font-size:.94rem;color:var(--muted)}
+.foot-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:start}
+.foot .brand{font-size:1rem}
+.foot-made{margin-top:12px;color:var(--ink-2)}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:flex-end}
+.foot nav a{color:var(--ink-2)}
+.foot-credits{grid-column:1/-1;max-width:90ch;font-size:.86rem}
+
+@media (max-width:960px){
+  .cubi-grid,.talk-grid,.install-grid{grid-template-columns:minmax(0,1fr)}
+  .step{grid-template-columns:minmax(0,1fr)}
+  .foot-grid{grid-template-columns:minmax(0,1fr)}
+  .foot nav{justify-content:flex-start}
+}
+@media (max-width:720px){
+  html{font-size:16px}
+  .nav .opt{display:none}
+  .nav .gh span{display:none}
+  .actions .btn{width:100%}
+  .meta{flex-direction:column;gap:2px}
+  .meta span+span::before{display:none}
+  .play-btn{gap:9px;padding:5px 14px 5px 5px;font-size:.9rem}
+  .play-btn i{width:32px;height:32px}
+  .play-btn i .ic{width:13px;height:13px}
+  .play-btn .watch{display:none}
+  .steps-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0;overflow:visible}
+  .steps-nav .sep{display:none}
+  .steps-nav button{flex-direction:column;gap:6px;padding:10px 2px 9px;font-size:.82rem}
+  .vp-hint span{display:none}
+  .vp-frame{display:none}
+  .fit thead{display:none}
+  .fit,.fit tbody,.fit tr,.fit th,.fit td{display:block;width:100%}
+  .fit tbody th{width:100%;padding:18px 0 6px;border-top:1px solid var(--line-2)}
+  .fit tbody td{border-top:0;padding:0 0 18px}
+  .fit tbody tr:last-child th{border-bottom:0}
+}
+@media (max-width:420px){
+  .wrap{width:min(1180px,100% - 32px)}
+  .vp-clips button{padding:6px 9px}
+}
+</style>
 </head>
 <body>
-<!-- The page GitHub Pages opens first: it goes straight to the studio as a browser demo (studio/js/demo.js). -->
-<p><a href="studio/?demo">Open the Just Add Z browser demo</a></p>
-<p>Made by lurkar.</p>
-<p>Independent project, not affiliated with or endorsed by Anthropic.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 5l6 3.4v7.2L12 19l-6-3.4V8.4z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4L19 12z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 12a8 3.5 0 0 0 14.5 2.1M20 12a8 3.5 0 0 0-14.5-2.1M16 15.5l2.6-1.4-1-2.8M8 8.5L5.4 9.9l1 2.8"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="wrap top">
+    <a class="brand" href="./" aria-label="Just Add Z, home"><span class="mark"><svg class="ic"><use href="#i-cube"/></svg></span><span>Just Add <span class="z">Z</span></span></a>
+    <nav class="nav" aria-label="Sections">
+      <a class="opt" href="#how">How it works</a>
+      <a class="opt" href="#need">What you need</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/lurkar/just-add-z"><svg class="ic ic-fill"><use href="#i-github"/></svg><span>GitHub</span></a>
+    </nav>
+  </header>
+
+<main id="main">
+  <div class="world">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <h1 id="hero-title">A picture is flat. Just add&nbsp;<span class="z">Z</span>.</h1>
+    <p class="lede">A free plugin for Claude Code. Claude drives a 3D studio from the chat: it turns a picture into a game character with bones, animations and skill effects, and exports a file your game engine opens.</p>
+    <div class="actions">
+      <a class="btn btn-go" href="studio/?demo">Try it in your browser <svg class="ic"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-line" href="#install">Install in Claude Code</a>
+    </div>
+    <p class="meta"><span>Free and open source (MIT)</span><span>Windows, and a Mac beta</span><span>Made by lurkar</span></p>
+
+    <div class="screen-wrap">
+      <div class="screen-box">
+        <div class="floor" aria-hidden="true"></div>
+        <div class="screen">
+          <a class="play" href="https://www.youtube.com/watch?v=5ArPamtc8A0" data-yt="5ArPamtc8A0" data-title="Just Add Z, the explainer">
+            <img src="site/explainer.jpg" width="1280" height="720" alt="Cover of the explainer: Cubi, the orange 3D robot, beside the words Add Z, a flat picture becomes a game character" fetchpriority="high">
+            <span class="play-btn"><i><svg class="ic ic-fill"><use href="#i-play"/></svg></i><span class="watch">Watch the explainer</span><span class="dur">4:04</span></span>
+          </a>
+        </div>
+        <div class="contact" aria-hidden="true"></div>
+      </div>
+      <p class="screen-note">How each step works, from a picture to a game-ready file. <a href="https://youtu.be/5ArPamtc8A0">Watch it on YouTube</a></p>
+    </div>
+  </section>
+  </div>
+
+  <section class="sec" id="cubi" aria-labelledby="cubi-title">
+    <div class="wrap cubi-grid">
+      <div class="vp" id="cubi-vp" data-glb="studio/assets/cubi.glb">
+        <div class="vp-top"><span class="vp-name">Cubi</span><span class="vp-stats" data-stats>39,992 triangles · 46 bones</span><span class="vp-hint"><svg class="ic"><use href="#i-turn"/></svg><span>Drag to turn</span></span></div>
+        <div class="vp-stage">
+          <p class="vp-status" role="status"><span data-msg>Cubi loads when you scroll here.</span><noscript>Turn on JavaScript to see Cubi in 3D.</noscript></p>
+        </div>
+        <div class="vp-bar">
+          <button class="vp-play paused" type="button" aria-label="Play" disabled><svg class="ic ic-fill i-play"><use href="#i-play"/></svg><svg class="ic ic-fill i-pause"><use href="#i-pause"/></svg></button>
+          <div class="vp-clips" role="group" aria-label="Motion">
+            <button type="button" data-clip="Idle" aria-pressed="false" disabled>Idle</button>
+            <button type="button" data-clip="Wave" aria-pressed="true" disabled>Wave</button>
+            <button type="button" data-clip="Walk" aria-pressed="false" disabled>Walk</button>
+          </div>
+          <div class="vp-track" aria-hidden="true"><i></i></div>
+          <span class="vp-frame" aria-hidden="true">0 / 0</span>
+        </div>
+      </div>
+      <div class="cubi-copy">
+        <h2 id="cubi-title">Meet Cubi</h2>
+        <p class="sub">The robot that greets you in the studio. This is its real 3D file, running in this page: drag it around and switch its motion.</p>
+        <p>Cubi was made for the plugin with Tripo AI. The studio gave it fewer triangles and smaller textures, then bones from SkinTokens and three motions from NVIDIA Kimodo.</p>
+        <a class="btn btn-go" href="studio/?demo">Open the whole studio in your browser <svg class="ic"><use href="#i-arrow"/></svg></a>
+        <p class="small">Open your own model (.glb, .fbx, .obj), drop Mixamo animations on it, build skill effects and export, with nothing to install. The AI engines are not in the demo: they run on your own PC after the install.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">From a picture to a game file</h2>
+      <p class="sub">Five steps in one window. Click through them yourself, or ask Claude to run them.</p>
+      <div class="steps-nav" role="tablist" aria-label="Steps">
+        <button type="button" role="tab" id="t-model" aria-controls="p-model" aria-selected="true"><b>1</b>Model</button><span class="sep" aria-hidden="true"></span>
+        <button type="button" role="tab" id="t-bones" aria-controls="p-bones" aria-selected="false" tabindex="-1"><b>2</b>Bones</button><span class="sep" aria-hidden="true"></span>
+        <button type="button" role="tab" id="t-motion" aria-controls="p-motion" aria-selected="false" tabindex="-1"><b>3</b>Motion</button><span class="sep" aria-hidden="true"></span>
+        <button type="button" role="tab" id="t-effects" aria-controls="p-effects" aria-selected="false" tabindex="-1"><b>4</b>Effects</button><span class="sep" aria-hidden="true"></span>
+        <button type="button" role="tab" id="t-export" aria-controls="p-export" aria-selected="false" tabindex="-1"><b>5</b>Export</button>
+      </div>
+      <div class="steps">
+        <figure class="step" id="p-model" role="tabpanel" aria-labelledby="t-model">
+          <div class="shot"><img src="docs/screen-model.jpg" width="1920" height="1080" alt="The studio with four views of a soldier, and the textured 3D model made from them"></div>
+          <figcaption><h3>Pictures in, a model out</h3><p>One picture, or front, side and back views of one figure, becomes a textured 3D model on your own graphics card: Pixal3D or TRELLIS.2, free, or Tripo, paid.</p></figcaption>
+        </figure>
+        <figure class="step" id="p-bones" role="tabpanel" aria-labelledby="t-bones">
+          <div class="shot"><img src="docs/screen-bones.jpg" width="1920" height="1080" alt="The model with its new bones drawn over it" loading="lazy"></div>
+          <figcaption><h3>Bones in about a minute</h3><p>SkinTokens rigs a two-armed, two-legged body with Mixamo bone names, so Mixamo animations fit it.</p></figcaption>
+        </figure>
+        <figure class="step" id="p-motion" role="tabpanel" aria-labelledby="t-motion">
+          <div class="shot"><img src="docs/screen-motion.jpg" width="1920" height="1080" alt="A skeleton walking, with a motion made from a sentence" loading="lazy"></div>
+          <figcaption><h3>A motion from a sentence</h3><p>Describe it, <q>a slow heavy walk, arms hanging at the sides</q>, and NVIDIA Kimodo makes it. Or drop a Mixamo <code>.fbx</code> or a motion-capture <code>.bvh</code>. Each motion is fitted to the character's own body.</p></figcaption>
+        </figure>
+        <figure class="step" id="p-effects" role="tabpanel" aria-labelledby="t-effects">
+          <div class="shot"><img src="docs/screen-effects.jpg" width="1920" height="1080" alt="A mage casting a fire spell over a rune circle" loading="lazy"></div>
+          <figcaption><h3>Skill effects</h3><p>Flipbook sprite sheets from 18 presets, layered and timed to the cast animation. Wan 2.2 can turn a frame into a short effect video.</p></figcaption>
+        </figure>
+        <figure class="step" id="p-export" role="tabpanel" aria-labelledby="t-export">
+          <div class="shot"><img src="docs/screen-export.jpg" width="1920" height="1080" alt="The Export tab with a finished FBX file" loading="lazy"></div>
+          <figcaption><h3>Game-ready export</h3><p>Fewer polygons, smaller textures, root motion removed. GLB, FBX or USDZ, with the animations, for the game engine you use.</p></figcaption>
+        </figure>
+      </div>
+      <p class="credit small">Cubi, the skeleton and the fire mage were made with Tripo AI; the soldier was made in the studio with Pixal3D.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="talk-title">
+    <div class="wrap talk-grid">
+      <div>
+        <h2 id="talk-title">Ask in plain words</h2>
+        <p class="sub">Type <code>/3d</code> and the studio opens in a window of its own. Click around in it, or just ask: Claude runs every step, and a pane beside the chat shows what the studio is doing.</p>
+        <ul class="chat" aria-label="Things you can ask">
+          <li>make a model from this picture</li>
+          <li>add a walk</li>
+          <li>inspect the mesh</li>
+          <li>export it for Godot</li>
+        </ul>
+      </div>
+      <div class="check">
+        <h3>A check before you see it</h3>
+        <p>Claude measures every frame of a motion on your character, draws the frames worth looking at, and holds the motion against what you asked for. It looks for:</p>
+        <ul class="ticks">
+          <li><svg class="ic"><use href="#i-check"/></svg>a hand or wrist inside the body</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>a foot tilted, floating or under the floor</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>feet through each other</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>a cape, long coat or tail through a leg</li>
+        </ul>
+      </div>
+    </div>
+    <figure class="wrap mesh">
+      <div class="shot"><img src="docs/screen-inspect.jpg" width="1860" height="764" alt="Cubi with its wireframe, its UV layout on the texture, and its numbers" loading="lazy"></div>
+      <figcaption class="small">Three buttons above the 3D view show what a model is made of: <b>Edges</b> draws the wireframe, <b>UVs</b> shows the flat UV layout on its texture, and <b>Stats</b> lists triangles, textures, bones and animations. Claude can look too.</figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" id="need" aria-labelledby="need-title">
+    <div class="wrap">
+      <h2 id="need-title">What you need</h2>
+      <p class="sub">The studio runs on any graphics card. The free AI engines need a Windows PC with an NVIDIA card, and Tripo, a paid cloud service, can do their part on any computer.</p>
+      <table class="fit">
+        <thead><tr><th scope="col">Your computer</th><th scope="col">What you get</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Any computer with a browser</th><td>The browser demo: Cubi, your own models, Mixamo animations, skill effects and export. No AI engines, and nothing to install.</td></tr>
+          <tr><th scope="row">Windows with an NVIDIA card, 16 GB or more</th><td>Everything, free on your own PC: models from pictures, bones, motions from words and effect videos.</td></tr>
+          <tr><th scope="row">Windows with an NVIDIA card under 16 GB</th><td>Bones will not run on it. Mixamo, a free website, gives bones and animations, and Tripo makes models if the model engines do not fit your card.</td></tr>
+          <tr><th scope="row">Windows with AMD or Intel graphics</th><td>The studio works. The free engines do not run on these cards: Tripo makes models and bones in the cloud, and Mixamo adds bones and animations for free.</td></tr>
+          <tr><th scope="row">Mac (beta)</th><td>The studio runs, without the free engines: your own models, Mixamo animations, creature motions, effect sheets and exports. Tripo, for a fee, makes models and bones. Use Chrome or Edge.</td></tr>
+        </tbody>
+      </table>
+      <p class="also small">Also needed: Claude Code, Python 3, and Chrome or Edge. The free engines take about 86 GB for all of them, or less for the parts you pick. <a href="https://github.com/lurkar/just-add-z#what-runs-on-which-graphics-card">What each engine used on 8, 12, 16 and 24 GB cards</a></p>
+    </div>
+  </section>
+
+  <section class="sec install" id="install" aria-labelledby="install-title">
+    <div class="wrap install-grid">
+      <div>
+        <h2 id="install-title">Install</h2>
+        <p>In Claude Code, run:</p>
+        <div class="cmd"><code id="cmd">/plugin install just-add-z --marketplace lurkar/just-add-z</code><button class="copy" type="button" data-copy="#cmd"><svg class="ic i-copy"><use href="#i-copy"/></svg><svg class="ic i-check"><use href="#i-check"/></svg><span data-label>Copy</span></button></div>
+        <p>Answer <kbd>y</kbd> to add the marketplace and pick where to install it. Then start a new chat and type <code>/3d</code>.</p>
+        <p class="small">In the desktop app: click <b>+</b> next to the prompt box, then <b>Plugins</b>, <b>Add marketplace</b> with <code>lurkar/just-add-z</code>, then <b>Add plugin</b>. The <a href="https://github.com/lurkar/just-add-z#install">full guide is on GitHub</a>.</p>
+      </div>
+      <ul class="facts">
+        <li><b>About 10 MB</b>Installing downloads only the plugin. The studio works at once, with Cubi to try things on.</li>
+        <li><b>The engines are your choice</b>The first <code>/3d</code> asks which free engines to download, shows their size and licences, and waits for your yes. "None" is a fine answer.</li>
+        <li><b>Nothing is paid for without your yes</b>Tripo is optional, and every paid step shows its price first.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <h2 id="faq-title">Questions</h2>
+      <details><summary>Is it free?</summary><p>The plugin is free and open source (MIT), and so are the engines that run on your PC. Tripo is a paid service and is optional. Claude Code itself runs on your own Claude plan.</p></details>
+      <details><summary>Does anything download or cost money by itself?</summary><p>No. Every download shows its size and licences first and waits for your yes. Every paid Tripo step shows its price first and waits for your yes.</p></details>
+      <details><summary>Does anything leave my PC?</summary><p>The studio's server listens on your PC only. It goes online to download the engines you chose and, if you use Tripo, to send Tripo the pictures and models for the steps you approved. Your chat with Claude, including the screenshots Claude looks at, works as in any Claude Code session.</p></details>
+      <details><summary>Do I need Blender, Unity or any other 3D program?</summary><p>No. The studio runs in a window of its own and exports GLB, FBX and USDZ files that game engines open.</p></details>
+      <details><summary>What is Mixamo, and do I need it?</summary><p>Mixamo is Adobe's free website with an automatic rigger and a library of animations (it needs a free Adobe account). The studio fits its <code>.fbx</code> files to your character. It is optional, and a good free route for bones and animations when the engines do not fit your PC.</p></details>
+      <details><summary>Can I use what I make in a game I sell?</summary><p>Each engine has its own licence: read the ones you use before you ship. For Tripo, its terms decide. The <a href="https://github.com/lurkar/just-add-z#engines-and-their-licences">licences are listed on GitHub</a>. This is not legal advice.</p></details>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-title">
+    <div class="floor" aria-hidden="true"></div>
+    <div class="wrap">
+      <h2 id="close-title">Got a picture? Just add <span class="z">Z</span>.</h2>
+      <div class="actions">
+        <a class="btn btn-go" href="studio/?demo">Try it in your browser <svg class="ic"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-line" href="#install">Install in Claude Code</a>
+      </div>
+    </div>
+  </section>
+  </main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand" href="./"><span class="mark"><svg class="ic"><use href="#i-cube"/></svg></span><span>Just Add <span class="z">Z</span></span></a>
+      <p class="foot-made">Made by <a href="https://github.com/lurkar">lurkar</a>.</p>
+      <p>Independent project, not affiliated with or endorsed by Anthropic.</p>
+    </div>
+    <nav aria-label="Links">
+      <a href="https://github.com/lurkar/just-add-z">GitHub</a>
+      <a href="https://youtu.be/5ArPamtc8A0">YouTube</a>
+      <a href="studio/?demo">Browser demo</a>
+      <a href="https://github.com/lurkar/just-add-z/issues">Report a problem</a>
+      <a href="https://github.com/lurkar/just-add-z/blob/main/LICENSE">MIT licence</a>
+    </nav>
+    <p class="foot-credits">Engines: Pixal3D, TRELLIS.2, SkinTokens, NVIDIA Kimodo and Wan 2.2. Motions from words are Built with Meta Llama 3. Tripo is an optional paid cloud service. Cubi is marked as AI-made.</p>
+  </div>
+</footer>
 </body>
 </html>
