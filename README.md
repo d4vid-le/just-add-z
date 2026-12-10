@@ -10,6 +10,10 @@ This is an independent project. It is not affiliated with or endorsed by Anthrop
 
 https://github.com/user-attachments/assets/58b11b70-cf7e-4d1d-b4b2-9f2a4e5dfbad
 
+## The explainer, in 4 minutes
+
+[Watch it on YouTube](https://youtu.be/5ArPamtc8A0): how each step works, from a picture to a game-ready file, and why it helps.
+
 ## Try it in your browser
 
 [Open the demo](https://lurkar.github.io/just-add-z/): the studio with Cubi, and nothing to install. Open your own model (.glb, .fbx, .obj), drop Mixamo animations on it, build skill effects and export, all inside the page: your files stay in your browser. The AI engines (models from pictures, bones, motions from words) are not in the demo; they run on your own PC after the install below.
