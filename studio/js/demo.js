@@ -1,5 +1,5 @@
 // The browser demo: the studio page with no server behind it. It turns itself on when the page is
-// served by GitHub Pages, or when the address has ?demo in it; in the installed studio this file does nothing.
+// served by GitHub Pages (github.io or justaddz.com), or when the address has ?demo in it; in the installed studio this file does nothing.
 //
 // The studio page talks to its own local server (server.py) under /api/. In the demo every one of
 // those calls is answered right here, in the page, and none is sent anywhere:
@@ -15,7 +15,7 @@
 //                                      game's folder, the list of saved files), the toolbox in its own window.
 (() => {
   const asked = new URLSearchParams(location.search).has('demo');
-  if (!asked && !/(^|\.)github\.io$/i.test(location.hostname)) return;
+  if (!asked && !/(^|\.)(github\.io|justaddz\.com)$/i.test(location.hostname)) return;
   window.STUDIO_DEMO = true;
   document.documentElement.classList.add('demo');
 
