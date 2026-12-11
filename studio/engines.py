@@ -1,4 +1,4 @@
-"""3D engines for Just Add Z.
+"""3D engines for Just Z.
 
 Tripo (cloud): makes a model from one picture or several views, adds bones,
 and puts preset animations on it. It uses the person's own API key, kept in
@@ -101,7 +101,7 @@ def estimate(models=1, rig=True, animations=0):
 def _call(method, path, body=None, raw=None, ctype=None, timeout=90):
     k = tripo_key()
     if not k:
-        raise EngineError("No Tripo API key yet. Add yours in Just Add Z: Model tab, engine Tripo.")
+        raise EngineError("No Tripo API key yet. Add yours in Just Z: Model tab, engine Tripo.")
     headers = {"Authorization": "Bearer " + k, "Accept": "application/json"}
     data = None
     if raw is not None:
@@ -119,7 +119,7 @@ def _call(method, path, body=None, raw=None, ctype=None, timeout=90):
             j = {}
         msg = j.get("message") or j.get("error") or f"HTTP {e.code}"
         if e.code == 401:
-            msg = "it did not accept the API key (401). Check the key in Just Add Z."
+            msg = "it did not accept the API key (401). Check the key in Just Z."
         elif e.code in (402, 403) and "credit" in str(msg).lower() or j.get("code") == 2010:
             msg = "there is not enough credit. Top up at developers.tripo3d.ai."
         elif e.code == 429:
@@ -128,7 +128,7 @@ def _call(method, path, body=None, raw=None, ctype=None, timeout=90):
     except urllib.error.URLError as e:
         raise EngineError(f"Could not reach Tripo ({e.reason}). Check the internet connection.")
     if not isinstance(j, dict):
-        raise EngineError("Tripo sent an answer Just Add Z does not understand.")
+        raise EngineError("Tripo sent an answer Just Z does not understand.")
     if j.get("code", 0) != 0:
         raise EngineError(f"Tripo: {j.get('message') or 'error ' + str(j.get('code'))}")
     return j.get("data") or {}
@@ -328,7 +328,7 @@ def start(kind, args, inbox):
     elif kind in ("video", "picture", "motion"):
         raise ValueError("Effect videos, pictures and motions from words are made on this PC: engine wan, flux or kimodo.")
     elif not tripo_key():
-        raise ValueError("No Tripo API key yet. Add yours in Just Add Z: Model tab, engine Tripo.")
+        raise ValueError("No Tripo API key yet. Add yours in Just Z: Model tab, engine Tripo.")
     job = {"id": uuid.uuid4().hex, "kind": kind, "engine": engine, "local": bool(local_fn), "status": "running",
            "step": "Starting", "progress": 0, "error": None, "result": None, "credits": 0.0, "cancel": False,
            "started": time.time()}

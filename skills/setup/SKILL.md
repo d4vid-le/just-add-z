@@ -1,9 +1,9 @@
 ---
 name: setup
-description: Set up Just Add Z with a person and explain how it works. Use this whenever the person is new to Just Add Z or asks to set up, configure, update or remove it; asks what it needs, what it costs, what the free engines or Tripo are, or how to connect Tripo; when /3d or the studio tool (mcp__just-add-z__studio) does not start, or a step answers that an engine is not set up, that the Tripo key is missing or that Llama 3 needs access; and when a tool answer says the setup questions were not answered yet. Use it even when the person only asks "how do I start?" or "why did nothing happen?".
+description: Set up Just Z with a person and explain how it works. Use this whenever the person is new to Just Z or asks to set up, configure, update or remove it; asks what it needs, what it costs, what the free engines or Tripo are, or how to connect Tripo; when /3d or the studio tool (mcp__just-add-z__studio) does not start, or a step answers that an engine is not set up, that the Tripo key is missing or that Llama 3 needs access; and when a tool answer says the setup questions were not answered yet. Use it even when the person only asks "how do I start?" or "why did nothing happen?".
 ---
 
-# Set up Just Add Z with a person
+# Set up Just Z with a person
 
 Most people who install this mod have never set up a local AI model, and many do not know what
 their graphics card can run. A setup that goes wrong costs them a 20 to 86 GB download that does
@@ -15,7 +15,7 @@ for without their yes.
 
 Say this in your own words, short:
 
-- Just Add Z is a 3D workspace in a window of its own. They type `/3d` to open it, and you can work
+- Just Z is a 3D workspace in a window of its own. They type `/3d` to open it, and you can work
   in it for them: models from pictures, bones, animations, skill effects, exports for game engines.
 - It works at once without any download: it opens their files, fits Mixamo animations, makes
   effect sheets and exports. Cubi, a starter robot, is there to try things on.
@@ -95,7 +95,7 @@ were not answered. Ask one thing at a time, in plain words, and do what they ans
 2. **The download.** Call `engine_setup {parts: [...]}` without `approved`. It answers with the
    total size, each licence, the folder, and a warning if the card is missing or too small. Put
    all of that in front of the person. Only on their yes, call it again with `approved: true`.
-   The Just Add Z pane and the studio's toolbox show the progress.
+   The Just Z pane and the studio's toolbox show the progress.
 3. **Tripo.** Ask whether they want it, and which way (below).
 4. **Exports.** Ask whether finished exports should also be copied into a folder of theirs.
    `copy_folder {dir: "<full path>"}` sets it, `copy_folder {dir: ""}` turns it off.
@@ -180,7 +180,7 @@ picture", "add a walk", "export it for Godot".
 
 | What they see | Likely cause | What to do |
 | --- | --- | --- |
-| "Python could not start Just Add Z" or "did not start" | Python 3 is missing, or not on the PATH | They install it from python.org and tick "Add python.exe to PATH". `python --version` should answer. On a Mac: python.org or `xcode-select --install`, and `python3 --version` should answer. Then `/3d`. |
+| "Python could not start Just Z" or "did not start" | Python 3 is missing, or not on the PATH | They install it from python.org and tick "Add python.exe to PATH". `python --version` should answer. On a Mac: python.org or `xcode-select --install`, and `python3 --version` should answer. Then `/3d`. |
 | "its window did not connect" | No Chrome or Edge window opened | Open http://localhost:8765 in Chrome or Edge. |
 | The studio opens, then a step says an engine "is not set up yet" | That engine was not downloaded, or its download is still running | `engine_status`. Offer the download (with their yes) or the route that needs none. |
 | A download stopped | Disk full, connection lost, or an access problem | The toolbox says why ("The last try stopped: …"); `setup.log` in the engines folder has the detail. Fix the cause, then start it again. |

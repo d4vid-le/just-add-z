@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads the free local engines Just Add Z can use, and sets them up.
+"""Downloads the free local engines Just Z can use, and sets them up.
 
     python setup_engines.py --list                          what each part is, its size and licence
     python setup_engines.py --dir C:/3DStudio --parts 3d,video
@@ -7,7 +7,7 @@
 Every file comes from its official page (a GitHub release or a Hugging Face model
 page) and is checked against the size and SHA-256 that page publishes. A download
 that breaks off carries on from where it stopped the next time. Progress is written
-to <dir>/setup-status.json, which Just Add Z reads to show it.
+to <dir>/setup-status.json, which Just Z reads to show it.
 """
 import argparse
 import concurrent.futures as cf
@@ -396,7 +396,7 @@ def setup_motion(root):
     uv, env, py = python_env(root, km)
     set_file(name, state="installing")
     run([uv, "pip", "install", "--python", py, "torch==2.7.0", "--index-url", "https://download.pytorch.org/whl/cu128"], env=env)
-    # Kimodo's foot clean-up is a C++ part that needs CMake and a compiler; Just Add Z runs Kimodo without it.
+    # Kimodo's foot clean-up is a C++ part that needs CMake and a compiler; Just Z runs Kimodo without it.
     run([uv, "pip", "install", "--python", py, "-e", km], env=dict(env, SKIP_MOTION_CORRECTION_IN_SETUP="1"))
     set_file(name, state="done")
     hf = dict(env, HF_HUB_CACHE=os.path.join(root, "hf-cache"), HF_HUB_DISABLE_TELEMETRY="1", HF_HUB_DISABLE_SYMLINKS_WARNING="1")

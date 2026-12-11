@@ -230,11 +230,11 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
   }
   // The browser demo (js/demo.js) has no server behind it: no AI engines, and saved files are downloads.
   const demo = !!window.STUDIO_DEMO;
-  const DEMO_INSTALL = '<a href="https://github.com/lurkar/just-add-z#install" target="_blank" rel="noopener">Install Just Add Z</a>';
+  const DEMO_INSTALL = '<a href="https://github.com/lurkar/just-add-z#install" target="_blank" rel="noopener">Install Just Z</a>';
   const DEMO_HIDE = ['Copy to your project', 'Saved files'];
   const demoNote = () => `<div class="note care">${icon('alert', 12)}Not in the browser demo: this part runs on your own PC. ${DEMO_INSTALL} to use it.</div>`;
   const demoIntro = () => sec('Browser demo',
-    `<div class="note" style="margin-top:0;color:var(--muted)">You are trying Just Add Z in your browser. Cubi, your own models, Mixamo animations, skill effects and export all work here, and your files stay in this browser tab. Making models, bones and motions with AI runs on your own PC: ${DEMO_INSTALL} (free).</div>
+    `<div class="note" style="margin-top:0;color:var(--muted)">You are trying Just Z in your browser. Cubi, your own models, Mixamo animations, skill effects and export all work here, and your files stay in this browser tab. Making models, bones and motions with AI runs on your own PC: ${DEMO_INSTALL} (free).</div>
      <div class="note">Made by lurkar. Independent project, not affiliated with or endorsed by Anthropic.</div>`);
   function sec(title, body) {
     if (demo) {

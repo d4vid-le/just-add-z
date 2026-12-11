@@ -1,9 +1,9 @@
 ---
 name: check-work
-description: Check your own work in Just Add Z before the person sees it. Use this every time you used the studio tool (mcp__just-add-z__studio) to add, make, fit or change an animation (Mixamo, Kimodo, a .bvh or .fbx motion, a walk, idle, attack, wave, any clip), to give a character bones, or to get a character ready to show, export, film, put in a video or use in a game, and you are about to say it is done, show a screenshot, export or record. Use it even when the result looks fine and nobody asked for a check. It catches a hand or wrist sunk into the body, feet that are tilted, floating, under the floor or through each other, a cape, long coat, skirt or tail that passes through a leg, a character facing the wrong way, and a motion that is not what the words asked for.
+description: Check your own work in Just Z before the person sees it. Use this every time you used the studio tool (mcp__just-add-z__studio) to add, make, fit or change an animation (Mixamo, Kimodo, a .bvh or .fbx motion, a walk, idle, attack, wave, any clip), to give a character bones, or to get a character ready to show, export, film, put in a video or use in a game, and you are about to say it is done, show a screenshot, export or record. Use it even when the result looks fine and nobody asked for a check. It catches a hand or wrist sunk into the body, feet that are tilted, floating, under the floor or through each other, a cape, long coat, skirt or tail that passes through a leg, a character facing the wrong way, and a motion that is not what the words asked for.
 ---
 
-# Check your work in Just Add Z
+# Check your work in Just Z
 
 A motion can look fine in one screenshot from the front and still be wrong on every frame.
 The person sees it at once. You do not, unless you look the right way. Two things that

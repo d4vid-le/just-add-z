@@ -135,7 +135,7 @@ def annotate(level, title, text):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Just Add Z smoke test")
+    ap = argparse.ArgumentParser(description="Just Z smoke test")
     ap.add_argument("--out", required=True, help="folder for the result, the screenshot and the studio's data")
     ap.add_argument("--port", type=int, default=8791)
     ap.add_argument("--window", choices=("auto", "real", "headless", "safari"), default="auto")

@@ -918,7 +918,7 @@ export function framesToSheet(list, { frames = 16, cell = 256, black = 0.06, whi
 export function sheetJson(name, sheet, extra = {}) {
   const { cols, rows, frames } = sheet;
   const cw = Math.floor(sheet.canvas.width / cols), ch = Math.floor(sheet.canvas.height / rows);
-  const out = { frames: {}, animations: { [name]: [] }, meta: { app: 'Just Add Z', version: '1', image: `${name}.png`, format: 'RGBA8888', size: { w: sheet.canvas.width, h: sheet.canvas.height }, scale: '1' } };
+  const out = { frames: {}, animations: { [name]: [] }, meta: { app: 'Just Z', version: '1', image: `${name}.png`, format: 'RGBA8888', size: { w: sheet.canvas.width, h: sheet.canvas.height }, scale: '1' } };
   for (let f = 0; f < frames; f++) {
     const key = `${name}_${String(f).padStart(3, '0')}`;
     out.frames[key] = { frame: { x: (f % cols) * cw, y: Math.floor(f / cols) * ch, w: cw, h: ch }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: cw, h: ch }, sourceSize: { w: cw, h: ch } };

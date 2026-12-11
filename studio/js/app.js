@@ -1,4 +1,4 @@
-// Just Add Z main script. Two roles:
+// Just Z main script. Two roles:
 //  - the studio window (3D view, tools, timeline, docked/floating toolbox)
 //  - ?panel=toolbox: the toolbox alone in its own window (e.g. on a 2nd screen)
 import { Viewer } from './viewer.js';
@@ -76,7 +76,7 @@ else studioMain();
 // =====================================================================
 function panelMain() {
   const owner = params.get('owner') || '';
-  document.title = 'Toolbox · Just Add Z';
+  document.title = 'Toolbox · Just Z';
   document.body.classList.add('tb-only');
   const tb = $('toolbox');
   const toasts = document.createElement('div');
@@ -102,7 +102,7 @@ function panelMain() {
     else if (m.type === 'toast') toast(m.text, m);
     else if (m.type === 'close-panel') window.close();
     else if (m.type === 'hello-main') link.send({ type: 'hello' });
-    else if (m.type === 'main-bye') { got = false; body.innerHTML = '<div class="waiting"><b>The 3D window was closed.</b><br>Open Just Add Z again; this window reconnects by itself.</div>'; }
+    else if (m.type === 'main-bye') { got = false; body.innerHTML = '<div class="waiting"><b>The 3D window was closed.</b><br>Open Just Z again; this window reconnects by itself.</div>'; }
   });
   const dispatch = action => {
     if (action.type === 'openUrl') { if (isMixamo(action.url)) window.open(action.url, '_blank', 'noopener'); return; }
@@ -147,7 +147,7 @@ function panelMain() {
       try { window.resizeTo(400, Math.min(screen.availHeight - 40, 960)); } catch { /* not allowed here */ }
     }
   }
-  setTimeout(() => { if (!got) body.innerHTML = '<div class="waiting"><b>The 3D window is not open.</b><br>Open Just Add Z, then pop the toolbox out again.</div>'; }, 4000);
+  setTimeout(() => { if (!got) body.innerHTML = '<div class="waiting"><b>The 3D window is not open.</b><br>Open Just Z, then pop the toolbox out again.</div>'; }, 4000);
   const geo = () => ({ x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight, ow: window.outerWidth, oh: window.outerHeight });
   let last = '';
   setInterval(() => {
@@ -1194,7 +1194,7 @@ function studioMain() {
     onUpdate: function tell() {
       // Not in the middle of a job: reloading would stop it.
       if (busy || pipe.running || motionJob || picJob) return void setTimeout(tell, 5000);
-      toast('Just Add Z was updated. Reload to use the new version. Export your model first: the scene is not kept.', { ms: 600000, action: { label: 'Reload', run: () => location.reload() } });
+      toast('Just Z was updated. Reload to use the new version. Export your model first: the scene is not kept.', { ms: 600000, action: { label: 'Reload', run: () => location.reload() } });
     },
   });
 

@@ -27,7 +27,7 @@ export function startBridge({ handlers, getState, onStatus = () => {}, onUpdate 
       const h = handlers[job.cmd];
       if (!h) {
         throw new Error(told
-          ? `This window still runs the studio as it was before an update, and does not know "${job.cmd}". Ask the person to press Reload in the Just Add Z window (the scene is not kept: export first), then run the command again.`
+          ? `This window still runs the studio as it was before an update, and does not know "${job.cmd}". Ask the person to press Reload in the Just Z window (the scene is not kept: export first), then run the command again.`
           : `Unknown command "${job.cmd}". Known: ${Object.keys(handlers).join(', ')}`);
       }
       const result = await h(job.args || {});

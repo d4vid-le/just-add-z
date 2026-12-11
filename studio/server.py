@@ -1,6 +1,6 @@
-"""Just Add Z local server.
+"""Just Z local server.
 
-Serves the Just Add Z web app and a small bridge API so Claude (or the Claude
+Serves the Just Z web app and a small bridge API so Claude (or the Claude
 mod) can drive the open 3D window: send a command, wait for the window to run
 it, get the result. Python standard library only. Listens on 127.0.0.1 only.
 
@@ -71,7 +71,7 @@ pending = []      # [{"id", "cmd", "args", "target", "created"}]
 results = {}      # id -> {"ok", "result"/"error"}
 open_jobs = {}    # id -> (deadline, timeout s): commands someone still waits for
 taken = {}        # id -> the window (client id) that took the command and has not answered yet
-LOST = ("The Just Add Z window was closed or reloaded while this command ran, so its answer is lost. "
+LOST = ("The Just Z window was closed or reloaded while this command ran, so its answer is lost. "
         "What it was making (a motion, a model) may still have been finished and saved: "
         "look with get_state before you run the command again.")
 latest_state = {"state": None, "at": 0, "client": None}
@@ -82,7 +82,7 @@ PREVIEW_KEEP = 6  # one per open window and then some; each names its own in its
 relays = {}       # channel -> {"seq": n, "msgs": [(seq, msg)]}  (3D window <-> toolbox window)
 CHANNEL = re.compile(r"^(main|panel):[A-Za-z0-9-]{4,64}$")
 IN_CLAUDE = re.compile(r"\bClaude/")  # a page in Claude's browser panel: not a window of its own
-WINDOW_TITLES = ("Just Add Z", "Toolbox · Just Add Z")  # the app windows' titles (index.html, toolbox)
+WINDOW_TITLES = ("Just Z", "Toolbox · Just Z")  # the app windows' titles (index.html, toolbox)
 
 
 def relay_post(ch, msg):
@@ -687,7 +687,7 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             live = live_clients(now)
             if not live:
-                return self.send_json(503, {"ok": False, "error": "No Just Add Z window is open. Open it first (python server.py --open, or /3d)."})
+                return self.send_json(503, {"ok": False, "error": "No Just Z window is open. Open it first (python server.py --open, or /3d)."})
             # A window of its own first (not Claude's browser panel), then the one used last.
             target = max(live.items(), key=lambda kv: (not kv[1].get("pane"), kv[1]["focus"], kv[1]["seen"]))[0]
             pending.append({"id": job_id, "cmd": cmd, "args": args, "target": target, "created": now})
@@ -828,7 +828,7 @@ def detach(args):
     if already_running(args.port):
         if args.open:
             open_window(args.port)
-        print(f"Just Add Z is already running on http://localhost:{args.port}/")
+        print(f"Just Z is already running on http://localhost:{args.port}/")
         return
     exe = sys.executable
     quiet = os.path.join(os.path.dirname(exe), "pythonw.exe")
@@ -845,15 +845,15 @@ def detach(args):
     for _ in range(80):
         time.sleep(0.1)
         if already_running(args.port):
-            print(f"Just Add Z started on http://localhost:{args.port}/")
+            print(f"Just Z started on http://localhost:{args.port}/")
             return
-    print("Just Add Z is starting (not answering yet); see server.log")
+    print("Just Z is starting (not answering yet); see server.log")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Just Add Z local server")
+    ap = argparse.ArgumentParser(description="Just Z local server")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--open", action="store_true", help="open the Just Add Z window")
+    ap.add_argument("--open", action="store_true", help="open the Just Z window")
     ap.add_argument("--detach", action="store_true", help="start in the background and return at once")
     ap.add_argument("--data", help="the folder for settings, exports, inbox, cache and the log (default: next to this file)")
     args = ap.parse_args()
@@ -862,13 +862,13 @@ def main():
     if already_running(args.port):
         if args.open:
             open_window(args.port)
-        print(f"Just Add Z is already running on http://localhost:{args.port}/")
+        print(f"Just Z is already running on http://localhost:{args.port}/")
         return
     os.makedirs(EXPORTS, exist_ok=True)
     os.makedirs(INBOX, exist_ok=True)
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     httpd.daemon_threads = True
-    print(f"Just Add Z {VERSION} on http://localhost:{args.port}/", flush=True)
+    print(f"Just Z {VERSION} on http://localhost:{args.port}/", flush=True)
     if args.open:
         threading.Thread(target=open_if_none, args=(args.port,), daemon=True).start()
     try:

@@ -1,4 +1,4 @@
-"""Writes two small test motions for Just Add Z's .bvh import. Both are the same march in place that
+"""Writes two small test motions for Just Z's .bvh import. Both are the same march in place that
 drifts forward: high knees, the left arm raised and waving, the right arm pointing forward, the chest twisting.
 
 1. "kimodo march test.bvh": laid out the way NVIDIA Kimodo writes .bvh (kimodo/exports/bvh.py, read 2026-12-02):

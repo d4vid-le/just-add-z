@@ -1,6 +1,16 @@
-# Just Add Z
+# Just Z
 
-A picture is flat: add the Z axis and it becomes 3D. Just Add Z is a plugin for Claude Code: a local 3D workspace that Claude drives from the chat. Type `/3d` and the studio opens in a window of its own: turn pictures into a game character, give it bones, add animations, build skill effects and export files ready for a game engine. The free engines run on your own PC. Tripo, a paid cloud service, is optional.
+A picture is flat: add the Z axis and it becomes 3D. Just Z is a local 3D workspace that the agent
+in your chat drives: turn pictures into a game character, give it bones, add animations, build
+skill effects and export files ready for a game engine.
+
+This is a fork of [Just Add Z](https://github.com/lurkar/just-add-z) (by lurkar, MIT) with a
+custom charcoal-dark UI, [OpenCode](https://opencode.ai) support in place of the Claude Code
+plugin, and a new model engine: **Pixal3D MLX**, which generates models from pictures on Apple
+Silicon (see [Pixal3D on Apple Silicon](#pixal3d-on-apple-silicon-this-fork)). The original
+project works the same as described below; where this fork differs, the fork sections say so.
+
+## The tour, in 80 seconds
 
 ![A flat picture of a robot gains the Z axis and becomes Cubi, the 3D starter robot of Just Add Z](docs/hero.webp)
 

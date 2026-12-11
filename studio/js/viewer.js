@@ -35,7 +35,7 @@ function aiLabelInBytes(buf) { // FBX and OBJ: the label or Tripo's names anywhe
   for (let i = 0; i < bytes.length; i += STEP) if (AI_MARK.test(dec.decode(bytes.subarray(i, i + STEP + 16)))) return 'Tripo';
   return null;
 }
-const madeBy = label => `${label} (AI-generated), then Just Add Z`;
+const madeBy = label => `${label} (AI-generated), then Just Z`;
 // USDZ: the label in the scene's creator field. The zip is rebuilt with each file's data on a
 // 64-byte boundary, as USDZExporter writes it (USDZ readers need that).
 function labelUsdz(data, label) {
@@ -1351,7 +1351,7 @@ export class Viewer extends EventTarget {
         const exporter = new GLTFExporter();
         if (label) exporter.register(w => ({ afterParse() {
           const a = w.json.asset;
-          a.generator = `${label}, then Just Add Z (${a.generator})`;
+          a.generator = `${label}, then Just Z (${a.generator})`;
           a.extras = { ...(a.extras || {}), ai_generated: true, ai_source: label };
         } }));
         return { data: await exporter.parseAsync(this.model, { binary: true, animations: clips }), ext: 'glb' };

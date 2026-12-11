@@ -20,7 +20,7 @@
   document.documentElement.classList.add('demo');
 
   const REPO = 'https://github.com/lurkar/just-add-z';
-  const NOT_HERE = 'Not in the browser demo: this needs Just Add Z installed on your PC.';
+  const NOT_HERE = 'Not in the browser demo: this needs Just Z installed on your PC.';
   const real = window.fetch.bind(window);
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   const none = () => new Response(null, { status: 204 });
@@ -66,14 +66,14 @@
   navigator.sendBeacon = (url, data) => (String(url).startsWith('/api/') ? true : beacon ? beacon(url, data) : false);
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.title = 'Just Add Z · browser demo';
+    document.title = 'Just Z · browser demo';
     const chip = document.createElement('a');
     chip.id = 'demoChip';
     chip.href = REPO;
     chip.target = '_blank';
     chip.rel = 'noopener';
     chip.textContent = 'Browser demo · no AI engines · get the full studio';
-    chip.title = 'Just Add Z on GitHub: the full studio, with the free AI engines on your own PC';
+    chip.title = 'Just Z on GitHub: the full studio, with the free AI engines on your own PC';
     const right = document.querySelector('.hdr-right');
     if (right) right.prepend(chip);
   });

@@ -1,4 +1,4 @@
-"""Free engines that run on this PC, for Just Add Z.
+"""Free engines that run on this PC, for Just Z.
 
 ComfyUI (set up by setup_engines.py in the engines folder) runs Pixal3D and
 TRELLIS.2, which make a textured 3D model from one picture or from four views,
@@ -1248,7 +1248,7 @@ def motion(job, a, inbox, set_):
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", HF_HUB_CACHE=_hf_cache(), HF_HUB_OFFLINE="1",
                HF_HUB_DISABLE_TELEMETRY="1", LOCAL_CACHE="true", TEXT_ENCODER_MODE="local",
                TEXT_ENCODER_DEVICE="cuda" if gpu else "cpu")
-    # --no-postprocess: Kimodo's foot clean-up is a C++ part that needs a compiler to install; Just Add Z runs without it.
+    # --no-postprocess: Kimodo's foot clean-up is a C++ part that needs a compiler to install; Just Z runs without it.
     cmd = [_kimodo_python(), "-m", "kimodo.scripts.generate", text, "--model", "Kimodo-SOMA-RP-v1.2",
            "--duration", f"{secs:g}", "--output", stem, "--bvh", "--bvh_standard_tpose", "--no-postprocess", "--seed", str(seed)]
     loading = "Loading Kimodo and Llama 3" + ("" if gpu else " (on the processor: the graphics card is busy)")

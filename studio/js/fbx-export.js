@@ -1,4 +1,4 @@
-// Binary FBX 7.4 writer for Just Add Z: meshes, materials, embedded textures,
+// Binary FBX 7.4 writer for Just Z: meshes, materials, embedded textures,
 // skeletons, skin weights, bind pose and baked animation (one take per clip).
 // Units are metres, Y up, which Unity, Unreal, Godot and Blender all read.
 import * as THREE from 'three';
@@ -150,7 +150,7 @@ async function textureBytes(tex) {
 }
 
 // ---------- scene → FBX ----------
-export async function exportFBX(root, clips = [], { fps = 30, creator = 'Just Add Z' } = {}) {
+export async function exportFBX(root, clips = [], { fps = 30, creator = 'Just Z' } = {}) {
   root.updateMatrixWorld(true);
   let nextId = 1000000;
   const newId = () => nextId++;

@@ -1,4 +1,4 @@
-"""Measures how much graphics memory each free engine of Just Add Z uses on this PC.
+"""Measures how much graphics memory each free engine of Just Z uses on this PC.
 
 It runs every engine that is set up once, the way the studio runs it, and writes down the most
 graphics memory in use during the run (nvidia-smi, four times a second) and how long it took.
