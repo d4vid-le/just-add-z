@@ -611,6 +611,9 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
       `<label class="tg">Grid <input type="checkbox" data-view="grid"${st.grid ? ' checked' : ''}></label>
        <label class="tg">Shadows <input type="checkbox" data-view="shadows"${st.shadows ? ' checked' : ''}></label>
        <label class="tg">Bones <input type="checkbox" data-view="bones"${st.bones ? ' checked' : ''}></label>
+       <label class="tg">Edges <input type="checkbox" data-view="wire"${st.wire ? ' checked' : ''}></label>
+       <label class="tg">UVs <input type="checkbox" data-view="uv"${st.uv ? ' checked' : ''}></label>
+       <label class="tg">Stats <input type="checkbox" data-view="stats"${st.stats ? ' checked' : ''}></label>
        <div class="note" style="margin-top:0">Middle mouse turns the view, Shift + middle pans, wheel zooms, left click selects. Alt + left drag also turns.</div>`);
   }
 

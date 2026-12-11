@@ -782,8 +782,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(length))
         self.send_header("Accept-Ranges", "bytes")
         # The person's files (inbox, exports) are read fresh every time: one deleted and made again under
-        # the same name must not come back as the old one from the browser's cache.
-        no_cache = base == DATA or (full.endswith((".html", ".js", ".css")) and os.sep + "vendor" + os.sep not in full)
+        # the same name must not come back as the old one from the browser's cache. So is all the code:
+        # an update must never wait out a cache timer.
+        no_cache = base == DATA or full.endswith((".html", ".js", ".css"))
         self.send_header("Cache-Control", "no-store" if no_cache else "max-age=3600")
         self.end_headers()
         try:

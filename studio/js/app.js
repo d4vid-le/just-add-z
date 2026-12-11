@@ -450,8 +450,9 @@ function studioMain() {
       return;
     }
     viewer.frameModel();
+    // The Idle clip is selected but paused: a freshly loaded character stands still until Play.
     const idle = viewer.clips.find(e => /idle/i.test(e.clip.name));
-    if (idle) viewer.play(idle.clip.name);
+    if (idle) { viewer.play(idle.clip.name); viewer.setPlaying(false); }
     $('load').style.display = 'none';
     render();
   }
