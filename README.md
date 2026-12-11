@@ -48,6 +48,20 @@ Three buttons above the 3D view show what a model is made of. **Edges** draws th
 - **Claude in the loop.** A pane beside the chat shows what the studio is doing, and Claude can run every step for you: "make a model from this picture", "add a walk", "export it for Godot".
 - **Help getting started.** A second skill, `setup`, has Claude check what your PC can run, explain the engines and Tripo in plain words, and sort out a start that fails.
 
+### Pixal3D on Apple Silicon (this fork)
+
+The free model engines run on Windows with an NVIDIA card. This fork adds one engine that runs on
+Apple Silicon instead: **Pixal3D (MLX)**, a pure-MLX build of Pixal3D kept in its own project
+folder (default `~/Development/hub/flux`, set the `mlx_dir` setting or `STUDIO_MLX_DIR` to move it).
+It makes a textured GLB from one picture on the Mac's own GPU — several views are not in the MLX
+build yet, so only the front picture is used. The studio finds it and offers it in the Model tab
+automatically; nothing is downloaded by the studio, the pipeline brings its own Python environment
+and weights (`scripts/pixal3d.py --check` in that folder reports what is missing).
+
+This setup also runs the studio from [OpenCode](https://opencode.ai) without Claude Code: type
+`/3d` (`.opencode/commands/3d.md`) and the studio opens in Chrome on port 8790 — port 8765 stays
+free for the flux project's own UI.
+
 ## What you need
 
 - Windows 10 or 11 and Claude Code (terminal or desktop app). On a Mac the studio runs too, as a beta and without the free engines: see the last point.
