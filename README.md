@@ -53,10 +53,11 @@ Three buttons above the 3D view show what a model is made of. **Edges** draws th
 The free model engines run on Windows with an NVIDIA card. This fork adds one engine that runs on
 Apple Silicon instead: **Pixal3D (MLX)**, a pure-MLX build of Pixal3D kept in its own project
 folder (default `~/Development/hub/flux`, set the `mlx_dir` setting or `STUDIO_MLX_DIR` to move it).
-It makes a textured GLB from one picture on the Mac's own GPU — several views are not in the MLX
-build yet, so only the front picture is used. The studio finds it and offers it in the Model tab
-automatically; nothing is downloaded by the studio, the pipeline brings its own Python environment
-and weights (`scripts/pixal3d.py --check` in that folder reports what is missing).
+It makes a textured GLB from one picture — or from four views (front/left/back/right) through the
+`*_mv` checkpoints with averaged multi-view conditioning, ported from upstream's `inference_mv.py`
+— on the Mac's own GPU. The studio finds it and offers it in the Model tab automatically; nothing
+is downloaded by the studio, the pipeline brings its own Python environment and weights
+(`scripts/pixal3d.py --check` in that folder reports what is missing).
 
 This setup also runs the studio from [OpenCode](https://opencode.ai) without Claude Code: type
 `/3d` (`.opencode/commands/3d.md`) and the studio opens in Chrome on port 8790 — port 8765 stays

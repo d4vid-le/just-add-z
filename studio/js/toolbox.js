@@ -289,7 +289,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
     } else if (isLocal(s.engine)) {
       make = `<label class="l">Detail</label>${seg([['draft', 'Draft', 'About 60,000 triangles, 1K textures'], ['standard', 'Standard', 'About 200,000 triangles, 2K textures'], ['high', 'High', 'About 500,000 triangles, 4K textures']], s.quality, v => `data-a="set" data-n="quality" data-v="${v}"`)}
         <button class="go" data-a="generate"${busy}>Generate 3D model · free</button>${autoButton(busy)}
-        <div class="note">${s.source === 'four' && s.engine === 'trellis' ? 'TRELLIS.2 uses only the front picture; Pixal3D uses all the views. ' : ''}${s.source === 'four' && s.engine === 'pixal3d-mlx' ? 'The MLX build uses only the front picture for now. ' : ''}Runs on your graphics card, so nothing leaves this PC. About a minute; the first one after a restart takes longer.</div>`;
+        <div class="note">${s.source === 'four' && s.engine === 'trellis' ? 'TRELLIS.2 uses only the front picture; Pixal3D uses all the views. ' : ''}${s.source === 'four' && s.engine === 'pixal3d-mlx' ? 'The MLX build uses all four views: they are averaged into the conditioning. ' : ''}Runs on your graphics card, so nothing leaves this PC. About a minute; the first one after a restart takes longer.</div>`;
     } else if (s.engine === 'pixal3d-mlx') {
       make = `<div class="note">Pixal3D (MLX) is a model engine that runs on Apple Silicon, kept in its own folder outside this studio. It is not connected yet: ask Claude in chat to set it up, or to point the studio at it (the <b>mlx_dir</b> setting). <button class="linkish" data-a="engineRefresh">Check again</button></div>`;
     } else {

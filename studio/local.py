@@ -726,7 +726,8 @@ def generate(job, a, inbox, set_):
 
 
 # The MLX pipeline prints these as it goes; each stands for a step of the studio's job.
-MLX_STEPS = (("=== MoGe-2 Camera Estimation", "Estimating the camera", 6),
+MLX_STEPS = (("=== Multi-view mode", "Preparing the views", 4),
+             ("=== MoGe-2 Camera Estimation", "Estimating the camera", 6),
              ("=== Loading DINOv3 backbone", "Reading the picture", 12),
              ("=== Stage 1: Sparse Structure", "Sampling the structure", 22),
              ("=== Stage 2a", "Sampling the shape (coarse)", 38),
@@ -740,22 +741,60 @@ MLX_STEPS = (("=== MoGe-2 Camera Estimation", "Estimating the camera", 6),
              ("  Saved:", "Saving the model", 96))
 
 
+# The four-view camera rig the MLX pipeline's multi-view mode expects (upstream
+# Pixal3D's shipped example rig): cameras orbit at eye level 90 degrees apart,
+# 20 degrees FOV, distance 3.119, Z-up world, camera looks at the origin. The
+# studio's slots map onto it front/left/back/right; "left" is the view showing
+# the character's own left side (the camera in world +X, since the front camera
+# sits in -Y and the character faces it).
+MLX_FOV = 0.3490658503988659
+MLX_RIG = {
+    "front": [[1.0, 0.0, 0.0, 0.0], [0.0, 0.0, -1.0, -3.1192049980163574], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]],
+    "left": [[0.0, 0.0, 1.0, 3.1192049980163574], [1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]],
+    "back": [[-1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 3.1192049980163574], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]],
+    "right": [[0.0, 0.0, -1.0, -3.1192049980163574], [-1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]],
+}
+
+
+def _mlx_views_dir(job, views):
+    """Writes the four-view input the MLX pipeline's --views-dir mode reads:
+    one transforms.json with the rig's cameras plus the pictures as views."""
+    work = os.path.join(os.path.dirname(SETTINGS), "cache", "mv-" + job["id"][:8])
+    os.makedirs(work, exist_ok=True)
+    frames = []
+    for i, (slot, path) in enumerate(views.items()):
+        ext = os.path.splitext(path)[1].lower() or ".png"
+        dst = os.path.join(work, f"view{i:02d}{ext}")
+        shutil.copyfile(path, dst)
+        frames.append({"file_path": os.path.basename(dst), "name": slot,
+                       "transform_matrix": MLX_RIG.get(slot, MLX_RIG["front"])})
+    with open(os.path.join(work, "transforms.json"), "w", encoding="utf-8") as f:
+        json.dump({"camera_angle_x": MLX_FOV, "mesh_scale": 1.0, "frames": frames}, f, indent=1)
+    return work
+
+
 def mlx_generate(job, a, inbox, set_):
-    """One picture in, a textured GLB out (Pixal3D's MLX build, on Apple Silicon; several views are not
-    in it yet, so the front picture is the one used)."""
+    """One picture in (or four views of one thing), a textured GLB out
+    (Pixal3D's MLX build, on Apple Silicon)."""
     ready = mlx_ready()
     if not ready["ready"]:
         raise LocalError(f"{NAMES[MLX_KEY]} is not ready yet (missing: {', '.join(ready['missing'])}). "
                          "Ask Claude in chat to set it up.")
     views = a.get("views") if isinstance(a.get("views"), dict) else {}
-    image = views.get("front")
-    if not image:
-        images = a.get("images") or []
-        image = images[0] if images else None
-        if views and not image:  # a view other than the front was given
-            image = next(iter(views.values()), None)
-    if not image or not os.path.isfile(image):
-        raise LocalError("No picture to make a model from.")
+    views = {k: views[k] for k in VIEW_ORDER if views.get(k)}
+    use_views = len(views) >= 2
+    if use_views:
+        inputs = ["--views-dir", _mlx_views_dir(job, views)]
+    else:
+        image = views.get("front")
+        if not image:
+            images = a.get("images") or []
+            image = images[0] if images else None
+            if views and not image:  # a view other than the front was given
+                image = next(iter(views.values()), None)
+        if not image or not os.path.isfile(image):
+            raise LocalError("No picture to make a model from.")
+        inputs = ["--image", os.path.abspath(image)]
     try:
         tex = int(a.get("texture") or 2048)
     except (TypeError, ValueError):
@@ -774,7 +813,7 @@ def mlx_generate(job, a, inbox, set_):
         out = os.path.join(inbox, f"{stem} ({n}).glb")
         n += 1
     cmd = [sys.executable, os.path.join(ready["dir"], "scripts", "pixal3d.py"),
-           "--image", os.path.abspath(image), "--out", out, "--texture-size", str(tex),
+           *inputs, "--out", out, "--texture-size", str(tex),
            "--target-faces", str(faces), "--seed", str(seed), "--no-preview"]
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
     logpath = os.path.join(os.path.dirname(SETTINGS), "pixal3d-mlx.log")
