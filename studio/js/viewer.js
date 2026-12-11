@@ -73,7 +73,7 @@ function wireOverMaterial() {
 }
 
 function outlineMaterial(res) {
-  const m = new THREE.MeshBasicMaterial({ color: 0xffa046, side: THREE.BackSide });
+  const m = new THREE.MeshBasicMaterial({ color: 0xd4d4d8, side: THREE.BackSide });
   m.onBeforeCompile = sh => {
     sh.uniforms.olRes = { value: res };
     sh.uniforms.olPx = { value: 2.5 };
@@ -98,9 +98,9 @@ function backdropTexture() {
   // Kept in ordinary memory: Safari can refuse to hand back the pixels of a canvas it keeps on the graphics card.
   const g = c.getContext('2d', { willReadFrequently: true });
   const grad = g.createRadialGradient(S / 2, S * 0.46, S * 0.04, S / 2, S / 2, S * 0.78);
-  grad.addColorStop(0, '#35332f');
-  grad.addColorStop(0.5, '#272624');
-  grad.addColorStop(1, '#171615');
+  grad.addColorStop(0, '#3a3a3e');
+  grad.addColorStop(0.5, '#27272a');
+  grad.addColorStop(1, '#18181a');
   g.fillStyle = grad;
   g.fillRect(0, 0, S, S);
   try {
@@ -174,7 +174,7 @@ function groundGrid() {
         float mid = lines(p, size * 5.0) * mix(0.55, 0.3, t);
         float coarse = lines(p, size * 25.0) * 0.55 * t;
         float ax = axis(p.y), az = axis(p.x);
-        vec3 col = vec3(0.62, 0.6, 0.56);
+        vec3 col = vec3(0.6, 0.6, 0.63);
         float a = max(fine, max(mid, coarse));
         col = mix(col, vec3(0.86, 0.36, 0.33), ax);
         col = mix(col, vec3(0.36, 0.56, 0.9), az * (1.0 - ax));
@@ -363,8 +363,8 @@ export class Viewer extends EventTarget {
   applyShading(mode) {
     if (!this.model) return;
     if (!this.solidMat) {
-      this.solidMat = new THREE.MeshStandardMaterial({ color: 0xc2bdb3, roughness: 0.85 });
-      this.wireMat = new THREE.MeshBasicMaterial({ color: 0xd8d3c8, wireframe: true });
+      this.solidMat = new THREE.MeshStandardMaterial({ color: 0xc2c2c6, roughness: 0.85 });
+      this.wireMat = new THREE.MeshBasicMaterial({ color: 0xd8d8dc, wireframe: true });
     }
     this.model.traverse(o => {
       if (!o.isMesh || o.userData.isOutline) return;

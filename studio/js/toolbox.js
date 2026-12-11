@@ -22,15 +22,7 @@ const stepIcon = s => icon(STEP_ICON[s] || 'circle', 11, s === 'run' ? 'spin' : 
 const STEP_KEYS = ['model', 'rig', 'animate', 'export'];
 const usd = n => '$' + (Math.round((+n || 0) * 100) / 100).toFixed(2);
 const ENGINES = [
-  ['pixal3d', 'Pixal3D · this PC, free'],
-  ['pixal3d-mlx', 'Pixal3D (MLX) · this Mac, free'],
-  ['trellis', 'TRELLIS.2 · this PC, free'],
-  ['tripo', 'Tripo · cloud, paid'],
-];
-const RIGGERS = [
-  ['skintokens', 'SkinTokens · this PC, free'],
-  ['mixamo', 'Mixamo · website, free'],
-  ['tripo', 'Tripo · cloud, paid'],
+  ['pixal3d-mlx', 'Pixal3D MLX · this Mac, free'],
 ];
 const FORMATS = [
   ['glb', 'GLB', 'Unity, Godot, Roblox, web'],
@@ -99,9 +91,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
         return dispatch({ type: 'generate', approved: true });
       }
       case 'auto': {
-        const cost = autoCost();
-        if (cost > 0 && !confirm(`Make the model, add bones${state.rigEngine === 'tripo' ? ' and 4 animations (idle, walk, run, slash)' : ''}, then export it?\n\nThis uses about ${usd(cost)} of your Tripo credit.`)) return;
-        return dispatch({ type: 'auto', approved: cost > 0 });
+        return dispatch({ type: 'auto', approved: true });
       }
       case 'make-pic': return dispatch({ type: 'makePicture', prompt: el.querySelector('#tbPicPrompt').value.trim() });
       case 'copy-to': return dispatch({ type: 'copyTo', dir: el.querySelector('#tbCopyTo').value.trim() });
@@ -288,7 +278,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
       make = tripoBox() + (tk ? `<button class="go" data-a="generate-tripo"${busy}>Generate 3D model · about ${usd(pr.generate)}</button>` + autoButton(busy) : '');
     } else if (isLocal(s.engine)) {
       make = `<label class="l">Detail</label>${seg([['draft', 'Draft', 'About 60,000 triangles, 1K textures'], ['standard', 'Standard', 'About 200,000 triangles, 2K textures'], ['high', 'High', 'About 500,000 triangles, 4K textures']], s.quality, v => `data-a="set" data-n="quality" data-v="${v}"`)}
-        <button class="go" data-a="generate"${busy}>Generate 3D model · free</button>${autoButton(busy)}
+        <button class="go" data-a="generate"${busy}>Generate 3D model</button>${autoButton(busy)}
         <div class="note">${s.source === 'four' && s.engine === 'trellis' ? 'TRELLIS.2 uses only the front picture; Pixal3D uses all the views. ' : ''}${s.source === 'four' && s.engine === 'pixal3d-mlx' ? 'The MLX build uses all four views: they are averaged into the conditioning. ' : ''}Runs on your graphics card, so nothing leaves this PC. About a minute; the first one after a restart takes longer.</div>`;
     } else if (s.engine === 'pixal3d-mlx') {
       make = `<div class="note">Pixal3D (MLX) is a model engine that runs on Apple Silicon, kept in its own folder outside this studio. It is not connected yet: ask Claude in chat to set it up, or to point the studio at it (the <b>mlx_dir</b> setting). <button class="linkish" data-a="engineRefresh">Check again</button></div>`;
@@ -296,8 +286,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
       make = setupBox('3d');
     }
     out += sec('Make a model from pictures',
-      seg([['one', 'One picture'], ['four', 'Four views']], s.source, v => `data-a="source" data-v="${v}"`) + slots + picMaker() +
-      `<label class="l">Engine</label>${select('engine', here(ENGINES), s.engine)}` + make);
+      seg([['one', 'One picture'], ['four', 'Four views']], s.source, v => `data-a="source" data-v="${v}"`) + slots + picMaker() + make);
     out += sec('Open a file',
       `<div class="btns"><button class="btn" data-a="open-file">Open .glb .fbx .obj…</button></div>
        <div class="note">Or drop it anywhere on the 3D view.</div>`);
@@ -393,9 +382,8 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
   }
 
   function autoButton(busy) {
-    const cost = autoCost();
-    const label = state.rigEngine === 'tripo' ? 'Make, rig, animate and export' : state.rigEngine === 'mixamo' ? 'Make it and get it ready for Mixamo' : 'Make, rig and export';
-    return `<button class="btn wide" data-a="auto"${busy}>${label} · ${cost > 0 ? 'about ' + usd(cost) : 'free'}</button>`;
+    const label = state.rigEngine === 'mixamo' ? 'Generate 3D model for Mixamo' : 'Make, rig and export';
+    return `<button class="btn wide" data-a="auto"${busy}>${label}</button>`;
   }
 
   function tripoBox() {
@@ -428,8 +416,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
         </div></div>`;
     }).join('');
     return sec(p.running ? 'Automatic pipeline · working' : 'Automatic pipeline',
-      rows + (p.engine === 'tripo' || p.rigEngine === 'tripo' || p.cost > 0 ? `<div class="kv"><span>Tripo credit used</span><b>${usd(p.cost)}</b></div>` : '<div class="kv"><span>Cost</span><b>free · this PC</b></div>') +
-      (p.note && !p.running ? `<div class="note" style="margin-top:0">${esc(p.note)}</div>` : '') +
+      rows +
       `<div class="btns">${p.running ? '<button class="btn" data-a="pipe-stop">Stop after this step</button>' : '<button class="btn" data-a="pipe-clear">Clear</button>'}</div>`);
   }
 
@@ -462,7 +449,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
       how = setupBox('rig');
     }
     out += sec(m.bones ? 'Rig again' : 'Auto-rig',
-      `<label class="l" style="margin-top:0">Engine</label>${select('rigEngine', here(RIGGERS), s.rigEngine)}${how}${m.bones && s.rigEngine !== 'mixamo' ? '<div class="note">This model already has bones.</div>' : ''}`);
+      `${how}${m.bones && s.rigEngine !== 'mixamo' ? '<div class="note">This model already has bones.</div>' : ''}`);
     return out;
   }
 
@@ -624,8 +611,7 @@ export function mountToolbox(el, { dispatch, files, isWindow = false }) {
       `<label class="tg">Grid <input type="checkbox" data-view="grid"${st.grid ? ' checked' : ''}></label>
        <label class="tg">Shadows <input type="checkbox" data-view="shadows"${st.shadows ? ' checked' : ''}></label>
        <label class="tg">Bones <input type="checkbox" data-view="bones"${st.bones ? ' checked' : ''}></label>
-       <label class="l">Mouse</label>${seg([['blender', 'Blender style'], ['simple', 'Simple']], st.controls, v => `data-a="view" data-n="controls" data-v="${v}"`)}
-       <div class="note" style="margin-top:0">${st.controls === 'blender' ? 'Middle mouse turns the view, Shift + middle pans, wheel zooms, left click selects. Alt + left drag also turns.' : 'Left drag turns the view, right drag pans, wheel zooms, click selects.'}</div>`);
+       <div class="note" style="margin-top:0">Middle mouse turns the view, Shift + middle pans, wheel zooms, left click selects. Alt + left drag also turns.</div>`);
   }
 
   function draw() {

@@ -30,7 +30,7 @@ const typing = e => !!(e.target && e.target.closest && e.target.closest('input[t
 const fileStem = s => String(s || 'model').replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9 _()-]+/g, '_').trim() || 'model';
 const isMixamo = u => /^https:\/\/www\.mixamo\.com\//.test(u || '');
 
-const ENGINE_NAMES = { pixal3d: 'Pixal3D', trellis: 'TRELLIS.2', 'pixal3d-mlx': 'Pixal3D (MLX)', tripo: 'Tripo' };
+const ENGINE_NAMES = { pixal3d: 'Pixal3D', trellis: 'TRELLIS.2', 'pixal3d-mlx': 'Pixal3D MLX', tripo: 'Tripo' };
 const RIG_NAMES = { skintokens: 'SkinTokens', mixamo: 'Mixamo', tripo: 'Tripo' };
 // Which download (setup_engines.py part) each free engine comes in.
 const PART_OF = { pixal3d: '3d', trellis: '3d', views: '3d', skintokens: 'rig', video: 'video', pictures: 'pictures', kimodo: 'motion', llama: 'motion' };
@@ -189,9 +189,9 @@ function studioMain() {
     $('load').textContent = 'The 3D view could not start in this browser (' + ((e && e.message) || e) + '). Try Chrome or Edge, or turn on WebGL.';
     throw e;
   }
-  const ui = Object.assign({ tab: 'model', source: 'one', engine: 'pixal3d', quality: 'standard', rigEngine: 'skintokens', format: 'glb', anims: true, transparent: false, seconds: 6, keep: 0.5 }, store.get('ui', {}));
-  if (!ENGINE_NAMES[ui.engine]) ui.engine = 'pixal3d'; // older versions offered TRELLIS 2 and Hunyuan3D here
-  if (!RIG_NAMES[ui.rigEngine]) ui.rigEngine = 'skintokens'; // and UniRig
+  const ui = Object.assign({ tab: 'model', source: 'one', engine: 'pixal3d-mlx', quality: 'standard', rigEngine: 'mixamo', format: 'glb', anims: true, transparent: false, seconds: 6, keep: 0.5 }, store.get('ui', {}));
+  if (!ENGINE_NAMES[ui.engine] || ui.engine === 'tripo' || ui.engine === 'trellis' || ui.engine === 'pixal3d') ui.engine = 'pixal3d-mlx'; // this build generates with Pixal3D MLX only
+  if (!RIG_NAMES[ui.rigEngine] || ui.rigEngine === 'skintokens') ui.rigEngine = 'mixamo'; // bones come from Mixamo here
   let images = {}, exportsList = [], busy = null;
   // The Export step is done once the model on screen has been exported; a newly opened model starts over.
   let exportedModel = null;
@@ -285,9 +285,9 @@ function studioMain() {
   function draw() {
     queued = false;
     const s = fullState(), v = s.v, m = v.model, done = doneSteps(s);
-    morph($('pipe'), STEPS.map(([k, l], i) => `${i ? '<span class="sep"></span>' : ''}<button class="chip${ui.tab === k ? ' on' : ''}${done[k] ? ' done' : ''}" data-tab="${k}" title="${l}: ${done[k] ? 'done' : 'step ' + (i + 1)}"><b data-key="${done[k] ? 'done' : 'n'}">${done[k] ? icon('check', 11) : i + 1}</b>${l}</button>`).join('')
+    if ($('pipe')) morph($('pipe'), STEPS.map(([k, l], i) => `${i ? '<span class="sep"></span>' : ''}<button class="chip${ui.tab === k ? ' on' : ''}${done[k] ? ' done' : ''}" data-tab="${k}" title="${l}: ${done[k] ? 'done' : 'step ' + (i + 1)}"><b data-key="${done[k] ? 'done' : 'n'}">${done[k] ? icon('check', 11) : i + 1}</b>${l}</button>`).join('')
       + `<span class="sep wide"></span><button class="chip fxchip${ui.tab === 'fx' ? ' on' : ''}" data-tab="fx" title="Skill effects"><b>${icon('sparkle', 11)}</b>Effects</button>`);
-    $('engine').textContent = pipe.running ? 'Pipeline running…' : setupRun() ? 'Setting up the free engines…' : ui.engine === 'tripo' ? (engines && engines.tripo && engines.tripo.key ? 'Engine: Tripo (paid)' : 'Engine: Tripo (no key yet)') : localOk(ui.engine) ? `Engine: ${ENGINE_NAMES[ui.engine]} (free, this PC)` : engines ? `${ENGINE_NAMES[ui.engine]} is not set up yet` : '';
+    $('engine').textContent = pipe.running ? 'Pipeline running…' : localOk(ui.engine) ? 'Engine: Pixal3D MLX · this Mac' : 'Pixal3D MLX is not set up yet';
     $('undoBtn').disabled = !v.undo;
     $('undoBtn').title = v.undo ? `Undo ${v.undo.toLowerCase()} (Ctrl+Z)` : 'Nothing to undo';
     $('redoBtn').disabled = !v.redo;
@@ -307,7 +307,7 @@ function studioMain() {
     $('play').innerHTML = v.playing && v.current ? PAUSE : PLAY;
     $('play').disabled = !v.current;
     $('scrub').disabled = !v.current;
-    app.className = 'tb-' + tbMode;
+    app.className = 'tb-' + tbMode + (v.clips && v.clips.length ? ' has-clip' : '');
     for (const b of document.querySelectorAll('#tbHead .acts button')) b.classList.toggle('on', b.dataset.mode === tbMode);
     morph($('tbchip'), tbMode === 'hidden'
       ? '<span>Toolbox is hidden (N)</span><button data-chip="show">Show</button>'
@@ -986,7 +986,6 @@ function studioMain() {
   }, 1000);
 
   // ---------- header, tools, shading ----------
-  $('pipe').addEventListener('click', e => { const c = e.target.closest('[data-tab]'); if (c) act({ type: 'tab', tab: c.dataset.tab }); });
   $('undoBtn').onclick = () => act({ type: 'undo' });
   $('redoBtn').onclick = () => act({ type: 'redo' });
   $('tbBtn').onclick = toggleToolbox;
