@@ -372,15 +372,44 @@ export class Viewer extends EventTarget {
     });
   }
 
-  // ---------- pointer: select, Alt+drag orbit in Blender mode ----------
+  // ---------- pointer: select, Alt+drag orbit in Blender mode, drag-orbit from the axis gizmo ----------
   bindPointer() {
     const dom = this.renderer.domElement;
     const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
     let down = null;
+    // The axis gizmo is drawn centred at the bottom of the canvas, 128 px square.
+    const gizmoHit = e => {
+      const r = dom.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const left = (r.width - 128) / 2;
+      return x >= left && x < left + 128 && e.clientY - r.top >= r.height - 128;
+    };
+    const orbitBy = (dx, dy) => {
+      // The same turn OrbitControls gives a middle-drag: around the orbit target.
+      const target = this.orbit.target;
+      const off = new THREE.Vector3().subVectors(this.camera.position, target);
+      const sph = new THREE.Spherical().setFromVector3(off);
+      sph.theta -= 2 * Math.PI * dx / dom.clientHeight;
+      sph.phi -= 2 * Math.PI * dy / dom.clientHeight;
+      sph.phi = Math.max(0.01, Math.min(Math.PI - 0.01, sph.phi));
+      this.camera.position.setFromSpherical(sph).add(target);
+      this.camera.lookAt(target);
+    };
     dom.addEventListener('pointerdown', e => {
       if (this.settings.controls === 'blender' && e.button === 0 && e.altKey) this.orbit.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
     }, true);
-    dom.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; dom.focus(); });
+    dom.addEventListener('pointerdown', e => {
+      down = { x: e.clientX, y: e.clientY, gizmo: (e.button === 0 && !e.altKey && gizmoHit(e)) ? { x: e.clientX, y: e.clientY, moved: false } : null };
+      dom.focus();
+    });
+    dom.addEventListener('pointermove', e => {
+      if (!down || !down.gizmo) return;
+      if (!down.gizmo.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
+      down.gizmo.moved = true;
+      orbitBy(e.clientX - down.gizmo.x, e.clientY - down.gizmo.y);
+      down.gizmo.x = e.clientX;
+      down.gizmo.y = e.clientY;
+    });
     dom.addEventListener('pointerup', e => {
       if (this.settings.controls === 'blender') this.orbit.mouseButtons.LEFT = null;
       const grabbed = this.tcGrab; this.tcGrab = false;
