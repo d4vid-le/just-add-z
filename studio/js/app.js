@@ -199,8 +199,8 @@ function studioMain() {
   let engines = null, balanceInfo = null;
   let thumbId = null, thumbSvg = null, thumbKey = '', thumbTimer = null; // the model's small picture for the pane in the Claude app
   let suggestions = DEFAULT_SUGGEST, suggestNote = '';
-  let tbMode = store.get('tbmode', 'dock');
-  if (!['dock', 'float', 'window', 'hidden'].includes(tbMode)) tbMode = 'dock';
+  let tbMode = store.get('tbmode', 'float');
+  if (!['float', 'hidden'].includes(tbMode)) tbMode = 'float';
   let panelOpen = false, popup = null, scrubbing = false, queued = false, bridge = null, link = null;
   let opening = tbMode === 'window', lastPanelSeen = 0;
   const fxc = createFx({ viewer, toast: (t, o) => toast(t, o), render: () => render(), saveBlob: (b, n, d) => saveBlob(b, n, d), upload: (b, n) => upload(new File([b], n, { type: b.type })) });
@@ -311,11 +311,7 @@ function studioMain() {
     for (const b of document.querySelectorAll('#tbHead .acts button')) b.classList.toggle('on', b.dataset.mode === tbMode);
     morph($('tbchip'), tbMode === 'hidden'
       ? '<span>Toolbox is hidden (N)</span><button data-chip="show">Show</button>'
-      : panelOpen
-        ? '<span>Toolbox is in its own window</span><button data-chip="dock">Bring it back</button>'
-        : opening
-          ? '<span>Opening the toolbox window…</span><button data-chip="dock">Cancel</button>'
-          : '<span>Toolbox window is closed</span><button data-chip="window">Open it</button><button data-chip="dock">Dock</button>');
+      : null);
     if (tbMode === 'dock' || tbMode === 'float') box.render(s);
     if (panelOpen && link) link.sendState(s);
     previewSoon();
@@ -809,7 +805,7 @@ function studioMain() {
       switch (a.type) {
         case 'tab': {
           setTab(a.tab);
-          if (tbMode === 'hidden') setMode(store.get('lastShown', 'dock'));
+          if (tbMode === 'hidden') setMode(store.get('lastShown', 'float'));
           break;
         }
         case 'source': ui.source = a.source === 'four' ? 'four' : 'one'; saveUi(); break;
@@ -900,40 +896,18 @@ function studioMain() {
   function applyMode(mode) {
     tbMode = mode;
     store.set('tbmode', mode);
-    if (mode === 'dock' || mode === 'float') store.set('lastShown', mode);
+    if (mode === 'float') store.set('lastShown', 'float');
     if (mode === 'float') placeFloat();
     else $('toolbox').style.cssText = '';
     draw();
   }
   function setMode(mode) {
-    if (!['dock', 'float', 'window', 'hidden'].includes(mode)) throw new Error('Toolbox modes: dock, float, window, hidden');
-    if (mode === 'window') {
-      if (panelOpen) { if (popup) try { popup.focus(); } catch { /* ignore */ } }
-      else if (!opening) {
-        opening = true;
-        openPanel().then(ok => {
-          if (!ok) {
-            opening = false;
-            toast('Could not open the toolbox window.', { kind: 'err' });
-            if (tbMode === 'window' && !panelOpen) applyMode(store.get('lastShown', 'dock'));
-            return;
-          }
-          setTimeout(() => {
-            if (panelOpen || !opening) return;
-            opening = false;
-            if (tbMode === 'window') { applyMode(store.get('lastShown', 'dock')); toast('The toolbox window did not connect, so it is back here.', { kind: 'err' }); }
-          }, 20000);
-        });
-      }
-    } else {
-      opening = false;
-      if (tbMode === 'window' && panelOpen) { link.send({ type: 'close-panel' }); panelOpen = false; popup = null; }
-    }
+    if (!['float', 'hidden'].includes(mode)) mode = 'float';
     applyMode(mode);
     return true;
   }
   function toggleToolbox() {
-    setMode(tbMode === 'hidden' ? store.get('lastShown', 'dock') : tbMode === 'window' ? (panelOpen ? 'dock' : 'window') : 'hidden');
+    setMode(tbMode === 'hidden' ? 'float' : 'hidden');
   }
 
   $('tbHead').addEventListener('pointerdown', e => {
@@ -957,7 +931,7 @@ function studioMain() {
     const b = e.target.closest('[data-chip]');
     if (!b) return;
     const c = b.dataset.chip;
-    setMode(c === 'show' ? store.get('lastShown', 'dock') : c);
+    setMode(c === 'show' ? store.get('lastShown', 'float') : c);
   });
   window.addEventListener('resize', () => { if (tbMode === 'float') placeFloat(); });
 
@@ -968,7 +942,7 @@ function studioMain() {
       if (tbMode !== 'window') applyMode('window'); else draw();
     } else if (m.type === 'bye') {
       panelOpen = false; popup = null;
-      setTimeout(() => { if (!panelOpen && tbMode === 'window') { applyMode(store.get('lastShown', 'dock')); toast('The toolbox is back in this window.'); } }, 1500);
+      setTimeout(() => { if (!panelOpen && tbMode === 'window') { applyMode(store.get('lastShown', 'float')); toast('The toolbox is back in this window.'); } }, 1500);
       draw();
     } else if (m.type === 'geo') store.set('tbwin', m.geo);
     else if (m.type === 'action') act(m.action);
@@ -982,7 +956,7 @@ function studioMain() {
     popup = null;
     if (!panelOpen) return;
     panelOpen = false;
-    if (tbMode === 'window') { applyMode(store.get('lastShown', 'dock')); toast('The toolbox is back in this window.'); } else draw();
+    if (tbMode === 'window') { applyMode(store.get('lastShown', 'float')); toast('The toolbox is back in this window.'); } else draw();
   }, 1000);
 
   // ---------- header, tools, shading ----------
@@ -1117,7 +1091,7 @@ function studioMain() {
       if (!items.length) throw new Error('items: a list of animation names to search on Mixamo');
       suggestions = items; suggestNote = a.note ? String(a.note) : '';
       setTab('animate');
-      if (tbMode === 'hidden') setMode(store.get('lastShown', 'dock'));
+      if (tbMode === 'hidden') setMode(store.get('lastShown', 'float'));
       toast('Claude suggested animations. See the Animate tab.');
       return { shown: items.length };
     },

@@ -27,7 +27,7 @@
 <script src="js/demo.js"></script>
 </head>
 <body>
-<div id="app" class="tb-dock">
+<div id="app" class="tb-float">
 <div id="tools">
   <button class="tool on" data-t="select" title="Select (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3l13 8-6 1.5L10 19z"/></svg></button>
   <button class="tool" data-t="translate" data-k="G" title="Move (G)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
@@ -53,9 +53,6 @@
   <div class="tb-head" id="tbHead">
     <div class="tb-title"><b>Toolbox</b><small id="tbHint">Drag here to move</small></div>
     <div class="acts">
-      <button data-mode="dock" title="Dock to the side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
-      <button data-mode="float" title="Float over the 3D view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="8" width="7" height="8" rx="1"/></svg></button>
-      <button data-mode="window" title="Open in its own window (for a 2nd screen)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
       <button data-mode="hidden" title="Hide (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   </div>
